@@ -206,6 +206,40 @@ def open_path(path, reveal=False):
     raise Refused(500, "無法開啟，請複製路徑自行開啟")
 
 
+def move_to_trash(path):
+    """Deleted videos stay recoverable. Nothing is ever erased permanently."""
+    if sys.platform == "darwin":
+        script = 'on run argv\ntell application "Finder" to delete (POSIX file (item 1 of argv) as alias)\nend run'
+        commands = [["/usr/bin/trash", path], ["osascript", "-e", script, path]]  # macOS before 15 has no trash command
+    else:
+        commands = [["gio", "trash", path]]
+    for cmd in commands:
+        try:
+            subprocess.run([str(c) for c in cmd], capture_output=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+        if not path.exists():
+            return
+    raise OSError("無法移到垃圾桶")
+
+
+def delete_videos(jobs, ids):
+    """Move whole video folders to the trash. Refuses before touching anything if one is unknown or in use."""
+    if not isinstance(ids, list) or not ids:
+        raise Refused(400, "沒有選取影片")
+    folders = {v: folder(v) for v in ids}
+    failed = []
+    with jobs.changed:  # no job can start meanwhile
+        if any(jobs.busy(v) for v in folders):
+            raise Refused(409, "影片還在處理中，請先取消工作或等它完成")
+        for v, d in folders.items():
+            try:
+                move_to_trash(d)
+            except OSError:
+                failed.append(v)
+    return {"deleted": [v for v in folders if v not in failed], "failed": failed}
+
+
 def open_request(body):
     """Only known files of known videos, and the places on the settings page, can be opened."""
     if "place" in body:
@@ -443,6 +477,8 @@ class Handler(BaseHTTPRequestHandler):
             case ["api", "jobs", n, "cancel"] if n.isdecimal():
                 self.jobs.cancel(int(n))
                 self.send(200, {})
+            case ["api", "delete"]:
+                self.send(200, delete_videos(self.jobs, body.get("videos")))
             case ["api", "open"]:
                 open_request(body)
                 self.send(200, {})

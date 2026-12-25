@@ -14,6 +14,9 @@ import os
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from progress import progress as report  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 # Secrets live outside the repo so they cannot be committed.
 CONFIG = Path.home() / ".config" / "ytchanneltest"
@@ -85,6 +88,7 @@ def upload_video(yt, path, body):
         progress, response = request.next_chunk(num_retries=5)
         if progress:
             print(f"  {progress.progress():.0%}")
+            report(progress.progress())
     return response["id"]
 
 

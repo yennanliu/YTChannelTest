@@ -35,7 +35,7 @@ UV = ["uv", "run", "--locked"]
 STEPS = {
     "fetch": lambda v, r: [*UV, "scripts/import_video.py", "--fetch", v] if imported(v)
     else [*UV, "scripts/fetch_nasa.py", v],
-    "transcribe": lambda v, r: ["scripts/transcribe.sh", v],
+    "transcribe": lambda v, r: [*UV, "--group", "transcribe", "scripts/transcribe.py", v],
     "translate": lambda v, r: [*UV, "scripts/translate.py", v] + (["--force"] if r else []),
     "check": lambda v, r: [*UV, "scripts/check_srt.py", v],
     "burn": lambda v, r: [*UV, "scripts/burn_subtitles.py", v],
@@ -96,7 +96,7 @@ class Jobs:
             if self.busy(video):
                 raise Refused(409, "這支影片已經有工作在進行")
             job = {"n": len(self.items) + 1, "video": video, "steps": steps, "replace": bool(replace),
-                   "status": "queued", "step": None, "log": "", "started": None, "ended": None}
+                   "status": "queued", "step": None, "log": "", "progress": None, "step_started": None, "started": None, "ended": None}
             self.items.append(job)
             self.changed.notify()
             return job["n"]
@@ -141,15 +141,18 @@ class Jobs:
             with self.changed:
                 if job["status"] != "running":
                     return False
-                job["step"] = step
+                job.update(step=step, progress=None, step_started=time.time())
                 log(f"── {step}\n")
                 self.proc = subprocess.Popen(
                     STEPS[step](job["video"], job["replace"]), cwd=ROOT, stdin=subprocess.DEVNULL,
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True,
-                    env={**os.environ, "PYTHONUNBUFFERED": "1"}, text=True, encoding="utf-8", errors="replace")
+                    env={**os.environ, "PYTHONUNBUFFERED": "1", "SUBTITLE_PROGRESS": "1"}, text=True, encoding="utf-8", errors="replace")
             with self.proc.stdout as out:
                 for line in out:
-                    log(line)
+                    if m := re.match(r"@progress ([\d.]+)$|\[download\] +([\d.]+)%", line):
+                        job["progress"] = float(m[1]) if m[1] else float(m[2]) / 100
+                    if not line.startswith("@progress "):
+                        log(line)
             return self.proc.wait() == 0
         except OSError as e:
             log(f"{e}\n")

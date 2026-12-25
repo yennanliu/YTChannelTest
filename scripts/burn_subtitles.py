@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from check_srt import parse, width  # noqa: E402
+from progress import duration, progress  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FONT = "Heiti TC" if sys.platform == "darwin" else "Noto Sans CJK TC"
@@ -46,8 +47,17 @@ def command(ffmpeg, font, size, out):
     # Relative file names (run inside the video folder) avoid filter escaping.
     return [ffmpeg, "-v", "error", "-y", "-i", "video.mp4",
             "-vf", f"subtitles=zh-TW.srt:force_style='{style}'",
-            "-c:v", "libx264", "-crf", "20", "-preset", "fast", "-pix_fmt", "yuv420p",
-            "-c:a", "copy", "-movflags", "+faststart", out]
+            "-c:v", "libx264", "-crf", "20", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+            "-c:a", "copy", "-movflags", "+faststart", "-progress", "pipe:1", out]
+
+
+def run_ffmpeg(cmd, folder, total):
+    with subprocess.Popen(cmd, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True) as p:
+        for line in p.stdout:
+            key, _, value = line.strip().partition("=")
+            if key == "out_time_us" and value.isdecimal() and total:
+                progress(int(value) / 1e6 / total)
+    return p.returncode
 
 
 def main():
@@ -71,7 +81,7 @@ def main():
     with tempfile.NamedTemporaryFile(dir=d, prefix="zh-TW.part.", suffix=".mp4", delete=False) as f:
         tmp = Path(f.name)
     try:
-        if subprocess.run(command(imageio_ffmpeg.get_ffmpeg_exe(), a.font, size, tmp.name), cwd=d).returncode:
+        if run_ffmpeg(command(imageio_ffmpeg.get_ffmpeg_exe(), a.font, size, tmp.name), d, duration(d / "video.mp4")):
             sys.exit("ffmpeg failed")
         tmp.chmod(0o644)
         tmp.replace(out)

@@ -6,10 +6,13 @@ Writes videos/<nasa_id>/video.mp4, source.official.srt and source.json.
 """
 import argparse
 import json
-import shutil
+import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from progress import progress  # noqa: E402
 
 API = "https://images-api.nasa.gov"
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +29,12 @@ def download(url, dest):
     url = f"https://{parts.netloc}{urllib.parse.quote(urllib.parse.unquote(parts.path))}"
     tmp = dest.with_name(dest.name + ".part")
     with urllib.request.urlopen(url, timeout=60) as r, tmp.open("wb") as f:
-        shutil.copyfileobj(r, f)
+        size, done = int(r.headers.get("Content-Length") or 0), 0
+        while chunk := r.read(1 << 20):
+            f.write(chunk)
+            done += len(chunk)
+            if size:
+                progress(done / size)
     tmp.replace(dest)
     print(f"saved {dest.relative_to(ROOT)} ({dest.stat().st_size / 1e6:.1f} MB)")
 

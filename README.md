@@ -7,7 +7,9 @@
 - `ffmpeg`
 - [Claude Code](https://claude.com/claude-code)：翻譯用
 
-`uv run` 第一次執行時會依 `uv.lock` 自動安裝套件。第一次轉錄還會另外安裝 PyTorch 並下載 Whisper 模型，需要比較久。
+`uv run` 第一次執行時會依 `uv.lock` 自動安裝套件。第一次轉錄還會另外安裝 Whisper 並下載約 1.6 GB 的模型，需要比較久。
+
+轉錄在 Apple 晶片的 Mac 上用 GPU（mlx-whisper），其他電腦用 CPU（openai-whisper）。超過 80 段字幕的影片會先整理共用譯名，再分段同時翻譯。
 
 套件寫在 `pyproject.toml`：用 `uv add <套件>` 新增，用 `uv lock --upgrade` 更新版本，再把 `uv.lock` 一起提交。
 
@@ -18,7 +20,7 @@ uv run scripts/ui.py
 瀏覽器會開啟 http://127.0.0.1:8765 ，可以：
 - 貼上 YouTube 網址或選擇影片檔，自動加上繁中字幕
 - 搜尋並新增 NASA 影片，一鍵執行下載 → 轉錄 → 翻譯 → 檢查 → 燒字幕
-- 看所有影片的進度和工作紀錄，也能取消工作
+- 看進度條、預估剩餘時間和工作紀錄，也能取消工作
 - 邊看影片邊校對字幕，儲存後立刻看到結果
 - 以私人上傳到 YouTube（要先完成 [Google 授權設定](docs/youtube-upload.md)）
 
@@ -30,7 +32,7 @@ uv run scripts/ui.py
 uv run scripts/fetch_nasa.py 301_BlackHoles
 
 # 2. 在本機用 Whisper 產生原文字幕（會覆寫 source.srt）
-scripts/transcribe.sh 301_BlackHoles
+uv run --group transcribe scripts/transcribe.py 301_BlackHoles
 
 # 3. 用 Claude Code 翻譯（要先安裝並登入 claude 指令，會使用你的 Claude 額度）
 uv run scripts/translate.py 301_BlackHoles

@@ -53,7 +53,7 @@ def main():
         (d / "clip.mp4").replace(d / "video.mp4")
 
         # 2. Transcribe
-        run(scripts / "transcribe.sh", ID, "tiny.en")
+        run(sys.executable, scripts / "transcribe.py", ID, "--model", "tiny.en")
         english = (d / "source.srt").read_text(encoding="utf-8")
         for phrase in ("black hole", "gravitational", "telescope"):
             expect(phrase in english.lower(), f"transcript lacks {phrase!r}")

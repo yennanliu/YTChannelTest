@@ -30,7 +30,9 @@ class FetchTest(unittest.TestCase):
             elif "/asset/" in url:
                 items = [{"href": a} for a in assets]
             else:
-                return io.BytesIO(b"data")
+                r = io.BytesIO(b"data")
+                r.headers = {"Content-Length": "4"}
+                return r
             return io.BytesIO(json.dumps({"collection": {"items": items}}).encode())
 
         with mock.patch("urllib.request.urlopen", urlopen), mock.patch("sys.argv", ["x", *args]), \

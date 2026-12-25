@@ -5,7 +5,7 @@
 # ///
 """Upload videos/<id>/video.mp4 to YouTube as PRIVATE, with zh-TW subtitles.
 
-Usage: uv run scripts/upload_youtube.py <id> [--dry-run]
+Usage: uv run scripts/upload_youtube.py <id> [--dry-run] [--yes]
 
 Title and description come from videos/<id>/upload.json. The new video's ID is
 saved to videos/<id>/youtube.json, so a rerun never uploads the video twice: it
@@ -107,6 +107,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("id")
     p.add_argument("--dry-run", action="store_true", help="check files and show what would be sent")
+    p.add_argument("--yes", action="store_true", help="skip the channel confirmation")
     a = p.parse_args()
 
     d = ROOT / "videos" / a.id
@@ -135,7 +136,7 @@ def main():
             if not channels:
                 sys.exit("this Google account has no YouTube channel")
             print(f"channel: {channels[0]['snippet']['title']}")
-            if input("Upload to this channel as private? [y/N] ").strip().lower() != "y":
+            if not a.yes and input("Upload to this channel as private? [y/N] ").strip().lower() != "y":
                 sys.exit("cancelled")
             video_id = upload_video(yt, video, body)
             record.write_text(json.dumps({"video_id": video_id}, indent=2) + "\n")

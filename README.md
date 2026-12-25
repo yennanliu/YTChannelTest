@@ -3,9 +3,21 @@
 把有權使用的英文影片做成繁體中文（台灣）字幕的小流程。
 
 ## 需要的工具
-`python3`、[`uv`](https://docs.astral.sh/uv/)、`ffmpeg`。第一次轉錄會下載 Whisper 模型。
+`python3`（3.10 以上）、[`uv`](https://docs.astral.sh/uv/)、`ffmpeg`、[Claude Code](https://claude.com/claude-code)（翻譯用）。第一次轉錄會下載 Whisper 模型。
 
-## 流程
+## 用介面操作（最簡單）
+```bash
+python3 scripts/ui.py
+```
+瀏覽器會開啟 http://127.0.0.1:8765 ，可以：
+- 搜尋並新增 NASA 影片，一鍵執行下載 → 轉錄 → 翻譯 → 檢查 → 燒字幕
+- 看所有影片的進度和工作紀錄，也能取消工作
+- 邊看影片邊校對字幕，儲存後立刻看到結果
+- 以私人上傳到 YouTube（要先完成 [Google 授權設定](docs/youtube-upload.md)）
+
+只有這台電腦連得到。工作一次跑一個；關掉程式會中斷進行中的工作，並清空工作清單。
+
+## 用指令操作
 ```bash
 # 1. 從 NASA 官方影像庫下載影片、官方字幕（若有）與來源資訊
 python3 scripts/fetch_nasa.py 301_BlackHoles
@@ -13,8 +25,8 @@ python3 scripts/fetch_nasa.py 301_BlackHoles
 # 2. 在本機用 Whisper 產生英文字幕（會覆寫 en.srt）
 scripts/transcribe.sh 301_BlackHoles
 
-# 3. 在 Claude Code 裡請 Claude 翻譯：
-#    「依照 docs/translation-rules.md 翻譯 videos/301_BlackHoles」
+# 3. 用 Claude Code 翻譯（要先安裝並登入 claude 指令，會使用你的 Claude 額度）
+python3 scripts/translate.py 301_BlackHoles
 
 # 4. 檢查時間軸、段數與行長
 python3 scripts/check_srt.py 301_BlackHoles

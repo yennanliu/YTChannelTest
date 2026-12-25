@@ -21,16 +21,17 @@ class BurnTest(unittest.TestCase):
         (self.dir / "video.mp4").touch()
         (self.dir / "zh-TW.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\n字幕\n")
         self.burn.display_size = lambda video: (1280, 720)
+        self.burn.duration = lambda video: 10
         self.out = self.dir / "zh-TW.mp4"
 
     def run_main(self, *args, code=0):
-        def fake_run(cmd, cwd):
+        def fake_run(cmd, folder, total):
             self.cmd = cmd
-            (cwd / cmd[-1]).write_text("new")
-            return types.SimpleNamespace(returncode=code)
+            (folder / cmd[-1]).write_text("new")
+            return code
 
         fake = types.SimpleNamespace(get_ffmpeg_exe=lambda: "ffmpeg")
-        with mock.patch.dict(sys.modules, imageio_ffmpeg=fake), mock.patch("subprocess.run", fake_run), \
+        with mock.patch.dict(sys.modules, imageio_ffmpeg=fake), mock.patch.object(self.burn, "run_ffmpeg", fake_run), \
                 mock.patch("sys.argv", ["x", "x", *args]), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
             self.burn.main()
@@ -64,6 +65,12 @@ class BurnTest(unittest.TestCase):
         first = self.cmd[-1]
         self.run_main()
         self.assertNotEqual(first, self.cmd[-1])
+
+    def test_ffmpeg_position_becomes_progress(self):
+        seen, code = [], "print('out_time_us=N/A\\nout_time_us=2500000\\nprogress=end'); raise SystemExit(3)"
+        self.burn.progress = seen.append
+        self.assertEqual(self.burn.run_ffmpeg([sys.executable, "-c", code], self.dir, 10), 3)
+        self.assertEqual(seen, [0.25])
 
     def test_missing_subtitles_and_unsafe_font_fail(self):
         with self.assertRaises(SystemExit):

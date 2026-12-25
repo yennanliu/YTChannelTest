@@ -47,6 +47,10 @@ form { display: flex; gap: 6px; margin-top: 8px; } form input { flex: 1; min-wid
 .cue button { padding: 2px 6px; font-size: 13px; font-variant-numeric: tabular-nums; align-self: start; }
 .cue textarea { width: 100%; resize: vertical; min-height: 58px; padding: 5px 8px; }
 .job { border-top: 1px solid var(--line); padding: 8px 0; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s; }
+.bar.unknown i { width: 30%; animation: slide 1.6s ease-in-out infinite; } @keyframes slide { from { margin-left: -30%; } to { margin-left: 100%; } }
+@media (prefers-reduced-motion: reduce) { .bar.unknown i { animation: none; width: 100%; opacity: .4; } .bar i { transition: none; } }
 .st-done { color: var(--ok); } .st-failed { color: var(--bad); } .st-running { color: var(--accent); font-weight: 600; }
 pre { grid-column: 1/-1; margin: 0; padding: 10px; background: var(--bg); border-radius: 6px; max-height: 280px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 #outdated { padding: 8px 12px; border-radius: 6px; border: 1px solid; color: var(--warn); }
@@ -153,11 +157,21 @@ function drawDetail() {
   $("note").textContent = v.fetch ? "播放的是原片加上目前的字幕，儲存後立刻更新，不必重燒。" : "影片還沒準備好，請先按「下載」。";
 }
 
+const clock = s => s < 60 ? `${Math.max(1, Math.round(s))} 秒` : `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒`;
+function progressBar(j) {
+  if (j.status !== "running" || !j.step) return [];
+  const known = j.progress !== null, spent = Date.now() / 1000 - j.step_started, pct = Math.round((j.progress || 0) * 100);
+  const left = known && j.progress > .05 && j.progress < 1 && spent > 5 ? `，約剩 ${clock(spent * (1 - j.progress) / j.progress)}` : "";
+  const fill = el("i"); if (known) fill.style.width = pct + "%";
+  const bar = el("div", { className: "bar" + (known ? "" : " unknown") }, fill);
+  bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", STEP[j.step]); if (known) bar.setAttribute("aria-valuenow", pct);
+  return [el("div", { className: "muted", textContent: `第 ${j.steps.indexOf(j.step) + 1}/${j.steps.length} 步：${STEP[j.step]}${known ? ` ${pct}%` : "中…"}${left}` }), bar];
+}
 function drawJobs() {
   $("jobs").replaceChildren(...state.jobs.map(j => {
     const t = j.started ? Math.round((j.ended || Date.now() / 1000) - j.started) : 0;
     const row = el("div", { className: "job" }, el("span", { className: "st-" + j.status, textContent: STATUS[j.status] }),
-      el("div", {}, j.video, el("div", { className: "muted", textContent: j.steps.map(s => STEP[s]).join(" → ") + (j.status === "running" && j.step ? `，正在${STEP[j.step]}` : "") + (t ? `，${Math.floor(t / 60)} 分 ${t % 60} 秒` : "") })),
+      el("div", {}, j.video, el("div", { className: "muted", textContent: j.steps.map(s => STEP[s]).join(" → ")  + (t ? `，已用 ${clock(t)}` : "") }), ...progressBar(j)),
       el("div", { className: "row" }, ...(["queued", "running"].includes(j.status) ? [el("button", { textContent: "取消", onclick: guard(async () => { await api(`jobs/${j.n}/cancel`, {}); await refresh(); }) })] : []),
         el("button", { textContent: openLog === j.n ? "收起紀錄" : "看紀錄", onclick: () => { openLog = openLog === j.n ? null : j.n; shown = ""; drawJobs(); drawLog(); } })));
     if (openLog === j.n) row.append(el("pre", { id: "log", textContent: shown }));

@@ -1,71 +1,65 @@
+"""Whisper is replaced by a fake; no model is loaded."""
+import contextlib
+import io
 import json
-import os
-import shutil
-import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from helpers import ROOT
+from helpers import load
 
-FAKE_UV = """#!/usr/bin/env bash
-if [[ "$*" == *" python "* ]]; then
-  while [[ "$1" != python ]]; do shift; done
-  exec "$REAL_PYTHON" "${@:2}"
-fi
-[[ -n "${FAKE_FAIL:-}" ]] && exit 3
-echo "$@" > "$ARGS_FILE"
-while [[ $# -gt 0 ]]; do [[ "$1" == --output_dir ]] && out="$2"; shift; done
-echo new > "$out/video.srt"
-echo '{"language": "ja"}' > "$out/video.json"
-"""
+SEGMENTS = [{"start": 0.0, "end": 1.5, "text": " Hello  there"}, {"start": 1.5, "end": 1.6, "text": " "},
+            {"start": 3661.0004, "end": 3662.25, "text": " Bye"}]
 
 
 class TranscribeTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        self.root = Path(tmp.name)
-        for d in ("scripts", "bin", "videos/x"):
-            (self.root / d).mkdir(parents=True)
-        shutil.copy(ROOT / "scripts/transcribe.sh", self.root / "scripts")
-        (self.root / "bin/uv").write_text(FAKE_UV)
-        (self.root / "bin/uv").chmod(0o755)
-        self.dir = self.root / "videos/x"
+        self.t = load("transcribe")
+        self.t.ROOT = Path(tmp.name)
+        self.t.duration = lambda video: 100
+        self.dir = self.t.ROOT / "videos/x"
+        self.dir.mkdir(parents=True)
+        self.video, self.srt = self.dir / "video.mp4", self.dir / "source.srt"
+        self.video.touch()
 
-    def run_script(self, *args, **env):
-        return subprocess.run(
-            ["bash", str(self.root / "scripts/transcribe.sh"), *args], capture_output=True, text=True,
-            env={**os.environ, "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}",
-                 "REAL_PYTHON": sys.executable, "ARGS_FILE": str(self.root / "args"), **env})
+    def run_main(self, *args, segments=SEGMENTS):
+        self.t.run_whisper = mock.Mock(return_value={"language": "ja", "segments": segments})
+        with mock.patch("sys.argv", ["x", "x", *args]), contextlib.redirect_stdout(io.StringIO()):
+            self.t.main()
+        return self.t.run_whisper.call_args.args
 
-    def test_writes_en_srt_with_default_model(self):
-        (self.dir / "video.mp4").touch()
-        self.assertEqual(self.run_script("x").returncode, 0)
-        self.assertEqual((self.dir / "source.srt").read_text(), "new\n")
-        self.assertIn("--model turbo", (self.root / "args").read_text())
+    def test_writes_numbered_srt_without_empty_cues(self):
+        self.assertEqual(self.run_main(), (self.video, "turbo", "en"))
+        self.assertEqual(self.srt.read_text(), "1\n00:00:00,000 --> 00:00:01,500\nHello there\n\n"
+                                               "2\n01:01:01,000 --> 01:01:02,250\nBye\n")
 
     def test_model_can_be_chosen(self):
-        (self.dir / "video.mp4").touch()
-        self.run_script("x", "small")
-        self.assertIn("--model small", (self.root / "args").read_text())
+        self.assertEqual(self.run_main("--model", "small")[1], "small")
 
     def test_language_comes_from_source_or_is_detected(self):
-        (self.dir / "video.mp4").touch()
         source = self.dir / "source.json"
-        for language, flag in (("ko", True), ("auto", False)):
+        for language, passed in (("ko", "ko"), ("auto", None)):
             source.write_text(json.dumps({"title": "標題", "language": language}))
-            self.assertEqual(self.run_script("x").returncode, 0)
-            self.assertEqual("--language ko" in (self.root / "args").read_text(), flag)
+            self.assertEqual(self.run_main()[2], passed)
         self.assertEqual(json.loads(source.read_text()), {"title": "標題", "language": "ja"})
 
-    def test_missing_id_or_video_fails(self):
-        self.assertNotEqual(self.run_script().returncode, 0)
-        self.assertIn("missing", self.run_script("x").stderr)
+    def test_no_video_or_no_speech_keeps_existing_subtitles(self):
+        self.srt.write_text("old\n")
+        with self.assertRaisesRegex(SystemExit, "no speech"):
+            self.run_main(segments=[])
+        self.video.unlink()
+        with self.assertRaisesRegex(SystemExit, "missing"):
+            self.run_main()
+        self.assertEqual(self.srt.read_text(), "old\n")
 
-    def test_failure_keeps_existing_subtitles(self):
-        (self.dir / "video.mp4").touch()
-        (self.dir / "source.srt").write_text("old\n")
-        self.assertNotEqual(self.run_script("x", FAKE_FAIL="1").returncode, 0)
-        self.assertEqual((self.dir / "source.srt").read_text(), "old\n")
+    def test_position_in_whisper_output_becomes_progress(self):
+        out, seen = io.StringIO(), []
+        self.t.progress = seen.append
+        w = self.t.Watcher(out, 7200)
+        for text in ("[00:01.000 --> 12:", "00.000] Hi\n", "other\n", "[59:00.000 --> 01:00:00.000] Yo\n"):
+            w.write(text)
+        self.assertEqual(seen, [0.1, 0.5])
+        self.assertIn("Hi\nother\n", out.getvalue())

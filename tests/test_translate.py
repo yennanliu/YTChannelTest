@@ -10,7 +10,7 @@ from unittest import mock
 
 from helpers import load
 
-EN = "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:03,000 --> 00:00:03,050\n???\n\n" \
+EN = "1\n00:00:01,000 --> 00:00:03,000\nHello\n\n2\n00:00:03,000 --> 00:00:03,500\n???\n\n" \
      "3\n00:00:04,000 --> 00:00:06,000\nBye\n\n4\n00:00:07,000 --> 00:00:09,000\nEnd\n"
 
 
@@ -58,9 +58,23 @@ class TranslateTest(unittest.TestCase):
         self.assertEqual(self.cmd[self.cmd.index("--tools") + 1], "")
 
     def test_bad_answers_are_sent_back_then_fixed(self):
-        self.run_main(answer("只有一段"), answer("字" * 19, None, "再見", "結束"), answer("你好", None, "再見", "結束"))
-        self.assertEqual(len(self.sent), 3)
+        self.run_main(answer("你好"), answer("不採用", None, "再見", "字" * 19), answer("", "", "", "結束"))
+        self.assertEqual([[c["n"] for c in p["cues"]] for p in self.sent], [[1, 2, 3, 4], [2, 3, 4], [4]])
         self.assertIn("over", self.sent[2]["problems"][0])
+        self.assertEqual([c[2] for c in self.tr.parse(self.zh)], [["你好"], ["再見"], ["結束"]])
+
+    def test_punctuation_is_consistent(self):
+        for line, tidied in (("你好,世界。", "你好，世界"), ("開 PR, 然後合併,", "開 PR，然後合併"), ("真的嗎?", "真的嗎？"),
+                             ("共 3,000 個", "共 3,000 個"), ("比例 3:1", "比例 3:1"), ("Hello, world", "Hello, world")):
+            self.assertEqual(self.tr.tidy(line), tidied)
+
+    def test_cut_off_last_word_joins_its_sentence_and_noise_is_removed(self):
+        t = "00:00:0{},000 --> 00:00:0{}".format
+        cues = [("1", t(1, "3,000"), ["fewer things in code"]), ("2", t(3, "3,200"), ["review."]),
+                ("3", t(3, "3,250"), ["uh"]), ("4", t(5, "6,000"), ["Next"]), ("5", t(8, "8,100"), ["la"])]
+        joined, removed = self.tr.join_short(cues)
+        self.assertEqual(joined, [("1", t(1, "3,200"), ["fewer things in code", "review."]), cues[3]])
+        self.assertEqual([r[1] for r in removed], [["uh"], ["la"]])
 
     def test_gives_up_without_writing(self):
         with self.assertRaises(SystemExit):
@@ -95,6 +109,50 @@ class TranslateTest(unittest.TestCase):
         self.assertIn("原片頻道：C", meta["description"])
         self.assertIn("CC BY", meta["description"])
         self.assertEqual(meta["audio_language"], "ja")
+
+    def long_video(self, count=172):
+        t = lambda s: f"00:{s // 60:02}:{s % 60:02},000"
+        (self.dir / "source.srt").write_text("\n".join(
+            f"{i}\n{t(i * 2)} --> {t(i * 2 + 2)}\nline {i}{'.' if i % 7 == 0 else ''}\n" for i in range(1, count + 1)))
+
+    def run_long(self, reply):
+        sent = []
+
+        def fake(cmd, input, **kwargs):
+            payload = json.loads(input)
+            sent.append(payload)
+            return subprocess.CompletedProcess(cmd, 0, json.dumps({"structured_output": reply(payload)}), "")
+
+        with mock.patch("subprocess.run", fake), mock.patch("sys.argv", ["x", "x"]), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.tr.main()
+        return sent
+
+    @staticmethod
+    def reply(payload):
+        if "transcript" in payload:
+            return {"title": "標題", "intro": "介紹", "glossary": [{"source": "line", "zh": "行"}]}
+        return {"cues": [{"n": c["n"], "text": c["text"].replace("line", "行"), "invented": c["text"] == "line 100"}
+                         for c in payload["cues"]]}
+
+    def test_long_video_is_translated_in_parts_and_joined_in_order(self):
+        self.long_video()
+        sent = self.run_long(self.reply)
+        zh, en = self.tr.parse(self.zh), self.tr.parse(self.dir / "source.srt")
+        expected = [i for i in range(1, 173) if i != 100]
+        self.assertEqual([c[2][0].rstrip(".") for c in zh], [f"行 {i}" for i in expected])
+        self.assertEqual([c[:2] for c in zh], [c[:2] for c in en])
+        self.assertEqual([c[0] for c in zh], [str(i) for i in range(1, 172)])
+        parts = [p for p in sent if "cues" in p]
+        self.assertGreater(len(parts), 2)
+        self.assertTrue(all(p["glossary"] for p in parts))
+        self.assertTrue(all(p["cues"][-1]["text"].endswith(".") for p in parts if p["after"]))
+
+    def test_one_failed_part_means_nothing_is_written(self):
+        self.long_video()
+        with self.assertRaises(SystemExit):
+            self.run_long(lambda p: self.reply(p) if "transcript" in p or p["before"] else {"cues": []})
+        self.assertFalse(self.zh.exists())
 
     def test_claude_failure_is_reported(self):
         failed = subprocess.CompletedProcess([], 1, "", "not signed in")

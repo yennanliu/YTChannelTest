@@ -75,5 +75,7 @@ class RepoSubtitlesTest(unittest.TestCase):
         files = sorted((ROOT / "videos").glob("*/zh-TW.srt"))
         self.assertTrue(files)
         for f in files:
+            if f.parent.name.startswith(("yt-", "file-")):
+                continue  # imported videos stay on this computer
             with self.subTest(video=f.parent.name):
                 self.assertEqual(srt.check(srt.parse(f.with_name("source.srt")), srt.parse(f))[0], [])

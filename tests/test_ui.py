@@ -77,6 +77,14 @@ class UiTest(unittest.TestCase):
         (self.dir / "source.srt").write_text(f"1\n{T1}\none\n")
         self.assertFalse(json.loads(self.get("/api/state")[1])["videos"][0]["translate"])
 
+    def test_progress_is_shown_but_not_logged(self):
+        for line, value in (("@progress 0.42", 0.42), ("[download]  37.5% of 9MiB", 0.375)):
+            self.ui.STEPS["check"] = python(f"print('{line}')")
+            n = self.post("/api/jobs", {"video": "My Clip", "steps": ["check"]})[1]["n"]
+            job = self.job(n)
+            self.assertEqual(job["progress"], value)
+            self.assertNotIn("@progress", json.loads(self.get(f"/api/jobs/{n}")[1])["log"])
+
     def test_job_runs_and_logs(self):
         self.assertEqual(self.post("/api/jobs", {"video": "My Clip", "steps": ["check"]}), (200, {"n": 1}))
         self.assertEqual(self.job()["status"], "done")

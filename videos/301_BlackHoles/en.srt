@@ -1,0 +1,168 @@
+1
+00:00:02,960 --> 00:00:05,180
+Shedding Light on Black Holes
+
+2
+00:00:09,100 --> 00:00:11,220
+Presented by Science at NASA
+
+3
+00:00:14,240 --> 00:00:19,160
+Black holes is one of the most highly searched terms about our universe.
+
+4
+00:00:20,020 --> 00:00:26,380
+There's a fascination with the idea of a region of space having a gravitational pull so strong,
+
+5
+00:00:26,380 --> 00:00:31,580
+nothing can escape its deadly grasp, not even a sliver of light.
+
+6
+00:00:32,040 --> 00:00:33,540
+Well, not quite.
+
+7
+00:00:33,960 --> 00:00:39,600
+In fact, much of what we think we know about black holes turns out to be myths.
+
+8
+00:00:40,560 --> 00:00:43,680
+Myth 1. All black holes are black.
+
+9
+00:00:44,300 --> 00:00:48,280
+As this photograph from the Event Horizon Telescope demonstrated,
+
+10
+00:00:48,740 --> 00:00:52,540
+light can be detected near a black hole's event horizon.
+
+11
+00:00:52,540 --> 00:00:58,340
+This is the boundary between normal space and the space affected by the black hole's gravity,
+
+12
+00:00:58,620 --> 00:01:00,500
+from which no escape is possible.
+
+13
+00:01:01,460 --> 00:01:05,140
+Part of this light comes from the black hole's accretion disk,
+
+14
+00:01:05,380 --> 00:01:10,420
+a flat pancake-like structure composed of dust, gas, and other debris.
+
+15
+00:01:11,100 --> 00:01:16,000
+Friction constantly moves the disk's material inward toward the event horizon.
+
+16
+00:01:16,000 --> 00:01:23,440
+Light also comes from jet streams, which propel matter outward along the disk's north and south poles.
+
+17
+00:01:24,400 --> 00:01:29,080
+Myth 2. All black holes are about the same size.
+
+18
+00:01:29,720 --> 00:01:35,400
+Black holes actually come in several different sizes, which are defined by their mass.
+
+19
+00:01:36,060 --> 00:01:41,980
+Small black holes are usually the result of a relatively short and violent collapse of a star.
+
+20
+00:01:42,840 --> 00:01:49,540
+Recent work suggests that intermediate black holes are found in the nuclei of some active galaxies.
+
+21
+00:01:50,680 --> 00:01:55,760
+Supermassive black holes, on the other hand, are found at the center of nearly every galaxy.
+
+22
+00:01:56,600 --> 00:02:01,360
+Dr. Dan Evans, an astrophysicist at NASA headquarters, says,
+
+23
+00:02:01,620 --> 00:02:06,360
+There's a direct relationship between the beginning of supermassive black holes
+
+24
+00:02:06,360 --> 00:02:09,420
+and the beginning of their corresponding galaxy.
+
+25
+00:02:09,680 --> 00:02:13,980
+This strongly suggests the two were born about the same time
+
+26
+00:02:13,980 --> 00:02:18,140
+and slowly grew in size together over billions of years.
+
+27
+00:02:19,320 --> 00:02:27,060
+Myth 3. If you get within a few thousand miles of a black hole, its super gravity will pull you into its center.
+
+28
+00:02:27,740 --> 00:02:31,620
+It turns out, you can get surprisingly close to a black hole.
+
+29
+00:02:32,380 --> 00:02:36,900
+If you approached a black hole with a mass equal to our sun's, for example,
+
+30
+00:02:37,160 --> 00:02:40,080
+you could get as close as tens of miles.
+
+31
+00:02:40,080 --> 00:02:45,460
+So, imagine if we replaced our sun with a black hole of the same mass.
+
+32
+00:02:46,060 --> 00:02:53,640
+All of the planets would continue to revolve around it at exactly the same speed and distance as they do now.
+
+33
+00:02:54,840 --> 00:03:00,500
+Myth 4. Once inside a black hole, nothing ever comes out.
+
+34
+00:03:01,020 --> 00:03:01,700
+Nope.
+
+35
+00:03:01,700 --> 00:03:06,100
+It turns out that radiation can escape from a black hole.
+
+36
+00:03:06,740 --> 00:03:14,360
+One of Stephen Hawking's contributions was a theory that a black hole is not so dense in a quantum mechanical sense.
+
+37
+00:03:14,780 --> 00:03:23,420
+The slow leak of what's now known as Hawking radiation would, over time, cause the black hole to simply evaporate.
+
+38
+00:03:23,420 --> 00:03:32,860
+The image from the Event Horizon Telescope confirmed what Albert Einstein's general theory of relativity predicted over 100 years ago.
+
+39
+00:03:33,180 --> 00:03:37,400
+That a black hole's form is that of a perfect circle.
+
+40
+00:03:37,760 --> 00:03:44,980
+And as scientists learn even more about the properties of this gigantic cosmic mystery we call a black hole,
+
+41
+00:03:45,200 --> 00:03:48,320
+they'll be able to puncture even more myths.
+
+42
+00:03:49,240 --> 00:03:57,220
+To hear more true tales about black holes and other mysteries of the cosmos, visit science.nasa.gov.
+

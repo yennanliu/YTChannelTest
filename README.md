@@ -1,0 +1,34 @@
+# YTChannelTest
+
+把有權使用的英文影片做成繁體中文（台灣）字幕的小流程。
+
+## 需要的工具
+`python3`、[`uv`](https://docs.astral.sh/uv/)、`ffmpeg`。第一次轉錄會下載 Whisper 模型。
+
+## 流程
+```bash
+# 1. 從 NASA 官方影像庫下載影片、官方字幕（若有）與來源資訊
+python3 scripts/fetch_nasa.py 301_BlackHoles
+
+# 2. 在本機用 Whisper 產生英文字幕（會覆寫 en.srt）
+scripts/transcribe.sh 301_BlackHoles
+
+# 3. 在 Claude Code 裡請 Claude 翻譯：
+#    「依照 docs/translation-rules.md 翻譯 videos/301_BlackHoles」
+
+# 4. 檢查時間軸、段數與行長
+python3 scripts/check_srt.py 301_BlackHoles
+```
+之後由人校對，再到 YouTube 工作室上傳影片和 `zh-TW.srt`，先設為私人。
+
+影片檔不會進 git，執行步驟 1 就能重新下載。
+
+## 目前的影片
+| ID | 標題 | 狀態 |
+|---|---|---|
+| [`301_BlackHoles`](videos/301_BlackHoles) | [NASA ScienceCasts: Shedding Light on Black Holes](https://images.nasa.gov/details/301_BlackHoles) | 已翻譯（Claude Opus 5.6），待人工校對 |
+
+## 使用素材前
+- 只用自己的、已取得授權的、CC BY 或公眾領域的影片。
+- NASA 素材須標示 NASA 為來源，不可暗示 NASA 背書，也不可使用 NASA 標誌。影片中若有第三方素材（例如配樂），要另外確認權利。詳見 [NASA 使用規範](https://www.nasa.gov/nasa-brand-center/images-and-media/)。
+- 只加翻譯字幕的影片，可能不符合 [YouTube 營利政策](https://support.google.com/youtube/answer/1311392)的「重複使用的內容」規定。

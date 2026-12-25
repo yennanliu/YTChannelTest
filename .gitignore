@@ -1,0 +1,6 @@
+# Media is re-downloadable with scripts/fetch_nasa.py
+*.mp4
+*.wav
+*.official.srt
+__pycache__/
+.DS_Store

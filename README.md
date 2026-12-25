@@ -19,7 +19,13 @@ scripts/transcribe.sh 301_BlackHoles
 # 4. 檢查時間軸、段數與行長
 python3 scripts/check_srt.py 301_BlackHoles
 ```
-之後由人校對，再到 YouTube 工作室上傳影片和 `zh-TW.srt`，先設為私人。
+之後由人校對，再上傳到 YouTube（一律設為私人）：
+```bash
+# 5. 先預覽會送出的內容，再正式上傳影片和繁中字幕
+uv run scripts/upload_youtube.py 301_BlackHoles --dry-run
+uv run scripts/upload_youtube.py 301_BlackHoles
+```
+第一次上傳前要先完成 [Google 授權設定](docs/youtube-upload.md)。標題和說明寫在 `videos/<id>/upload.json`。
 
 影片檔不會進 git，執行步驟 1 就能重新下載。
 

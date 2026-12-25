@@ -4,3 +4,7 @@
 *.official.srt
 __pycache__/
 .DS_Store
+
+# Credentials belong in ~/.config/ytchanneltest, never here
+client_secret*.json
+token.json

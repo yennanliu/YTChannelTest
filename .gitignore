@@ -8,3 +8,5 @@ __pycache__/
 # Credentials belong in ~/.config/ytchanneltest, never here
 client_secret*.json
 token.json
+
+.venv/

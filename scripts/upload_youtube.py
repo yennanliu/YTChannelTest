@@ -1,8 +1,4 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["google-api-python-client>=2,<3", "google-auth-oauthlib>=1,<2"]
-# ///
+#!/usr/bin/env -S uv run
 """Upload videos/<id>/video.mp4 to YouTube as PRIVATE, with zh-TW subtitles.
 
 Usage: uv run scripts/upload_youtube.py <id> [--dry-run] [--yes]

@@ -1,0 +1,27 @@
+[project]
+name = "ytchanneltest"
+version = "0.1.0"
+description = "Traditional Chinese subtitles for English videos you may reuse"
+requires-python = "==3.12.*"
+dependencies = [
+    "google-api-python-client>=2,<3",
+    "google-auth-oauthlib>=1,<2",
+    "imageio-ffmpeg>=0.6,<1",
+]
+
+[dependency-groups]
+# Large (PyTorch), so it is only installed when transcribing.
+transcribe = ["openai-whisper", "torch"]
+
+[tool.uv]
+package = false
+default-groups = []
+
+# The default Linux build of PyTorch pulls in several GB of CUDA packages.
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true

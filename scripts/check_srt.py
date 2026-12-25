@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run
 """Check that a translated SRT still lines up with its source SRT.
 
-Usage: python3 scripts/check_srt.py <id>
+Usage: uv run scripts/check_srt.py <id>
 Fails on changed numbering/timestamps, empty or implausibly
 short cues, or lines that are too long.
 Warns on fast cues. It cannot judge whether the translation is correct.

@@ -120,6 +120,25 @@ class UiTest(unittest.TestCase):
         self.assertEqual(self.get("/thumb/..")[0], 404)
         self.assertEqual(list(self.dir.glob("thumb*")), [])
 
+    def test_deletes_whole_folders_and_nothing_if_one_is_refused(self):
+        other = self.ui.ROOT / "videos" / "other"
+        other.mkdir()
+        self.ui.move_to_trash = lambda path: path.rename(self.ui.ROOT / f"trash {path.name}")
+        for bad, status in ((["My Clip", ".."], 404), (["My Clip", "nope"], 404), (["My Clip", ""], 404), ([], 400), ("My Clip", 400), (None, 400)):
+            self.assertEqual(self.post("/api/delete", {"videos": bad})[0], status, bad)
+        self.assertEqual(self.post("/api/delete", {"videos": ["other"]}, headers={})[0], 403)
+        self.post("/api/jobs", {"video": "other", "steps": ["transcribe"]})
+        self.assertEqual(self.post("/api/delete", {"videos": ["My Clip", "other"]})[0], 409)
+        self.assertTrue(self.dir.is_dir() and other.is_dir())
+        self.assertEqual(self.post("/api/delete", {"videos": ["My Clip", "My Clip"]}), (200, {"deleted": ["My Clip"], "failed": []}))
+        self.assertFalse(self.dir.exists())
+        self.assertTrue((self.ui.ROOT / "trash My Clip" / "zh-TW.srt").is_file())
+
+    def test_video_that_cannot_go_to_the_trash_is_kept(self):
+        with mock.patch.object(self.ui.subprocess, "run", side_effect=FileNotFoundError):
+            self.assertEqual(self.post("/api/delete", {"videos": ["My Clip"]})[1], {"deleted": [], "failed": ["My Clip"]})
+        self.assertTrue((self.dir / "video.mp4").is_file())
+
     def test_files_are_listed_with_folder(self):
         v = json.loads(self.get("/api/state")[1])["videos"][0]
         self.assertEqual(v["folder"], str(self.dir))

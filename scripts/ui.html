@@ -59,6 +59,10 @@ main { padding: 12px 24px 60px; min-width: 0; }
 .state.ready { color: var(--ok); } .state.active { color: var(--link); } .state.warn { color: var(--warn); } .state.bad { color: var(--bad); }
 .empty { grid-column: 1/-1; text-align: center; padding: 12vh 16px; display: grid; justify-items: center; gap: 12px; } .empty > svg { width: 72px; height: 72px; color: var(--muted); stroke-width: 1; } .empty p { max-width: 440px; }
 
+.tick { z-index: 1; } .select { margin-left: auto; flex: none; } .selbar { position: sticky; top: 56px; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 16px; margin-bottom: 12px; border-radius: 12px; background: var(--inverse); color: var(--on-inverse); flex-wrap: wrap; } .selbar .pill { background: color-mix(in srgb, var(--on-inverse) 18%, transparent); } .selbar .pill:hover:not(:disabled) { background: color-mix(in srgb, var(--on-inverse) 30%, transparent); }
+.pill.danger, .selbar .pill.danger { background: #c00020; color: #fff; } .pill.danger:hover:not(:disabled), .selbar .pill.danger:hover:not(:disabled) { background: #a0001a; } .menu div button.delete { color: var(--bad); border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; }
+.tick { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; background: rgb(0 0 0 / .5); color: #fff; display: grid; place-items: center; font-weight: 700; } [aria-checked=true] .tick { background: var(--link); } [aria-checked=true] .thumb { outline: 4px solid var(--link); outline-offset: -4px; }
+
 /* watch */
 .watch { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 420px); gap: 24px; align-items: start; max-width: 1700px; margin: 0 auto; }
 video { width: 100%; max-height: calc(100vh - 220px); aspect-ratio: 16/9; border-radius: 12px; background: #000; display: block; }
@@ -133,7 +137,7 @@ dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); 
   <a href="#/settings" data-page="settings"><svg class="i"><use href="#i-gear"/></svg>設定</a>
 </nav>
 <main>
-  <section id="home" hidden><div class="chips" id="chips" role="group" aria-label="篩選影片"></div><div class="grid" id="videos"></div><div class="empty" id="none" hidden></div></section>
+  <section id="home" hidden><div class="selbar" id="selbar" hidden><b class="grow" id="selected" role="status"></b><button class="pill" id="select-all">全選</button><button class="pill danger" id="delete">刪除</button><button class="pill" id="select-end">取消</button></div><div class="chips" id="chips" role="group" aria-label="篩選影片"></div><div class="grid" id="videos"></div><div class="empty" id="none" hidden></div></section>
 
   <section id="watch" hidden class="watch">
     <div>
@@ -142,7 +146,7 @@ dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); 
       <div class="under">
         <div class="segment" role="group" aria-label="要播放的影片"><button class="pill" data-watch="video.mp4" title="原片加上目前的字幕，儲存後立刻更新">校對</button><button class="pill" data-watch="zh-TW.mp4" title="已經燒上字幕的影片檔">成品</button></div>
         <div class="row"><button class="pill main" id="go"></button><button class="pill" id="upload"><svg class="i"><use href="#i-up"/></svg><span></span></button>
-          <details class="menu" id="more"><summary aria-label="更多動作"><svg class="i"><use href="#i-dots"/></svg></summary><div><button data-step="fetch"></button><button data-step="transcribe"></button><button data-step="translate"></button><button data-step="burn"></button></div></details></div>
+          <details class="menu" id="more"><summary aria-label="更多動作"><svg class="i"><use href="#i-dots"/></svg></summary><div><button data-step="fetch"></button><button data-step="transcribe"></button><button data-step="translate"></button><button data-step="burn"></button><button class="delete" id="delete-one">刪除影片…</button></div></details></div>
       </div>
       <div class="box failed" id="failed" hidden><div class="row"><b class="grow" id="why"></b><button class="pill slim main" id="retry">再試一次</button><button class="pill slim" id="log-link">看紀錄</button></div></div>
       <div class="box" id="work" hidden><ol class="trail" id="trail"></ol><div id="live" hidden><div class="bar" role="progressbar"><i></i></div><div class="row"><span class="grow muted" id="left"></span><button class="pill slim" id="cancel">取消</button></div></div></div>
@@ -185,7 +189,7 @@ const LANG = { auto: "自動偵測", en: "英文", ja: "日文", ko: "韓文", e
 const RIGHTS = { own: "自己的影片", permission: "已取得授權", "cc-by": "創用 CC BY", "public-domain": "公眾領域", personal: "只供自己觀看，不能上傳" };
 const EVERYTHING = ["fetch", "transcribe", "translate", "check", "burn"], ACTIVE = ["queued", "running"];
 const mac = /Mac/.test(navigator.platform), u = encodeURIComponent;
-let state = { videos: [], jobs: [] }, page = "home", current = null, dirty = false, watch = "video.mp4", openLog = null, seen = {}, cues = [], filter = "all", query = "";
+let state = { videos: [], jobs: [] }, page = "home", current = null, dirty = false, watch = "video.mp4", openLog = null, seen = {}, cues = [], filter = "all", query = "", picking = null;  // picking: the ids being selected, or null
 
 /* talking to the program and to the person */
 async function api(path, body) {
@@ -201,7 +205,8 @@ function say(text, kind = "bad", action, act) {  // good news goes away by itsel
   $("msg").replaceChildren(el("span", { className: "grow", textContent: text }), el("button", { textContent: action || "關閉", onclick: () => { say(""); act?.(); } }));
   if (kind === "ok") hide = setTimeout(() => say(""), 7000);
 }
-function ask(title, text, ok) {
+function ask(title, text, ok, danger = false) {
+  $("ask-ok").classList.toggle("danger", danger);
   set($("ask-title"), { textContent: title }); set($("ask-text"), { textContent: text }); set($("ask-ok"), { textContent: ok });
   const d = $("ask"); d.returnValue = ""; d.showModal();
   return new Promise(done => { d.onclose = () => done(d.returnValue === "ok"); });
@@ -246,12 +251,15 @@ function status(v) {
 }
 function drawHome() {
   const videos = [...state.videos].sort((a, b) => b.added - a.added || a.title.localeCompare(b.title)), of = k => videos.filter(v => k === "all" || status(v)[2] === k);
-  sync($("chips"), [["all", "全部"], ["busy", "處理中"], ["todo", "待處理"], ["done", "完成"]], x => x[0], ([k]) => el("button", { className: "chip", onclick: () => { filter = k; drawHome(); } }),
-    (b, [k, name]) => { set(b, { textContent: `${name} ${of(k).length}` }); b.setAttribute("aria-pressed", k === filter); });
+  sync($("chips"), [["all", "全部"], ["busy", "處理中"], ["todo", "待處理"], ["done", "完成"], ["", "選取"]], x => x[0], ([k]) => el("button", { className: k ? "chip" : "chip select", onclick: () => { if (k) filter = k; else picking = new Set(); drawHome(); } }),
+    (b, [k, name]) => { if (!k) return set(b, { textContent: name, title: "選取多支影片來刪除", hidden: !!picking }); set(b, { textContent: `${name} ${of(k).length}` }); b.setAttribute("aria-pressed", k === filter); });
   $("chips").hidden = !videos.length;
+  if (picking) for (const id of picking) if (!videos.some(v => v.id === id) || live(id)) picking.delete(id);  // gone, or now in use
+  $("selbar").hidden = !picking; if (picking) { set($("selected"), { textContent: picking.size ? `已選 ${picking.size} 支` : "點影片來選取" }); $("delete").disabled = !picking.size; }
   const q = query.toLowerCase(), shown = of(filter).filter(v => `${v.title} ${v.channel || ""} ${v.id}`.toLowerCase().includes(q));
-  sync($("videos"), shown, v => v.id, v => el("a", { className: "video", href: "#/v/" + u(v.id) }, thumb(), el("h3"), el("div", { className: "muted" }), el("div", { className: "state" })), (a, v) => {
+  sync($("videos"), shown, v => v.id, v => el("a", { className: "video", href: "#/v/" + u(v.id), onclick: e => { if (picking) { e.preventDefault(); pick(v.id); } }, onkeydown: e => { if (picking && e.key === " ") { e.preventDefault(); pick(v.id); } } }, thumb(), el("h3"), el("div", { className: "muted" }), el("div", { className: "state" })), (a, v) => {
     const [t, h, by, s] = a.children, [kind, text] = status(v); drawThumb(t, v, live(v.id));
+    if (picking) { const on = picking.has(v.id); a.setAttribute("role", "checkbox"); a.setAttribute("aria-checked", on); if (!t.tick) t.append(t.tick = el("span", { className: "tick" })); set(t.tick, { textContent: on ? "✓" : "", hidden: !!live(v.id) }); } else if (t.tick) { a.removeAttribute("role"); a.removeAttribute("aria-checked"); t.tick.remove(); t.tick = null; }
     set(h, { textContent: v.title, title: v.title }); set(by, { textContent: v.channel || "自己匯入" }); set(s, { className: "state " + kind, textContent: text });
   });
   const why = shown.length ? "" : !videos.length ? "first" : query ? "query:" + query : "filter"; $("none").hidden = !why; if ($("none").why === why) return; $("none").why = why;
@@ -259,6 +267,20 @@ function drawHome() {
   else if (why === "filter") $("none").replaceChildren(el("p", { className: "muted", textContent: "這個分類目前沒有影片。" }));
   else if (why) $("none").replaceChildren(icon("search"), el("h2", { textContent: `找不到「${query}」` }), el("p", { className: "muted", textContent: "這裡只搜尋你已經加入的影片。" }), el("button", { className: "pill main", textContent: "改到 NASA 影片庫搜尋", onclick: () => { openNew("nasa"); $("nasa-search").q.value = query; $("nasa-search").requestSubmit(); } }));
 }
+function pick(id) { if (live(id)) return say("這支影片還在處理中，不能刪除。"); if (!picking.delete(id)) picking.add(id); drawHome(); }
+$("select-all").onclick = () => { for (const a of all("#videos .video")) { const id = decodeURIComponent(a.hash.slice(4)); if (!live(id)) picking.add(id); } drawHome(); };
+$("select-end").onclick = () => { picking = null; drawHome(); };
+const remove = guard(async ids => {
+  const videos = state.videos.filter(v => ids.includes(v.id)); if (!videos.length) return;
+  const names = videos.slice(0, 5).map(v => "・" + v.title).join("\n") + (videos.length > 5 ? `\n…還有 ${videos.length - 5} 支` : ""), total = videos.flatMap(v => v.files).reduce((n, f) => n + f.size, 0);
+  if (!await ask(`刪除 ${videos.length} 支影片？`, `${names}\n\n原片、字幕和成品會一起移到垃圾桶，共約 ${size(total)}。清空垃圾桶前都可以救回來。${videos.some(v => v.youtube) ? "\n\n已經上傳到 YouTube 的影片不受影響。" : ""}`, "刪除", true)) return;
+  const r = await api("delete", { videos: ids });
+  if (r.deleted.includes(current)) { current = null; dirty = false; cues = []; $("video").removeAttribute("src"); $("video").load(); if (page === "watch") location.hash = "#/"; }
+  if (!r.failed.length) picking = null;
+  await refresh(); if (page === "home") drawHome();
+  r.failed.length ? say("這些影片無法移到垃圾桶：\n" + r.failed.map(titleOf).join("\n")) : say(`已將 ${r.deleted.length} 支影片移到垃圾桶。`, "ok");
+});
+$("delete").onclick = () => remove([...picking]); $("delete-one").onclick = () => { $("more").open = false; remove([current]); };
 const YOUTUBE = /^(https?:\/\/)?((www|m|music)\.)?(youtube\.com|youtu\.be)\//i;
 $("search").q.oninput = e => { const q = e.target.value.trim(); if (YOUTUBE.test(q)) return; query = q; if (page !== "home") location.hash = "#/"; else drawHome(); };
 $("search").onsubmit = e => {
@@ -304,7 +326,7 @@ function drawWatch() {
   const need = { fetch: true, transcribe: v.fetch, translate: v.transcribe, burn: v.fetch && v.translate };
   for (const b of all("[data-step]")) { const s = b.dataset.step; set(b, { textContent: (v[s] ? "重新" : "只") + STEP[s], disabled: !!j || !need[s] }); }
 
-  const failed = !j && last?.status === "failed"; $("failed").hidden = !failed; if (failed) set($("why"), { textContent: `「${STEP[last.step]}」沒有成功` });
+  $("delete-one").disabled = !!j; const failed = !j && last?.status === "failed"; $("failed").hidden = !failed; if (failed) set($("why"), { textContent: `「${STEP[last.step]}」沒有成功` });
   $("work").hidden = !j && !t.length;
   sync($("trail"), ["fetch", "transcribe", "translate", "burn"], s => s, () => el("li", {}, el("span", { className: "dot" }), el("span")), (li, s) => {
     const now = j?.status === "running" && (j.step === s || s === "burn" && j.step === "check"), again = j?.steps.includes(s) && j.steps.indexOf(s) > j.steps.indexOf(j.step), ok = v[s] && !(s === "burn" && v.stale) && !again;
@@ -441,6 +463,7 @@ const route = guard(async () => {
   for (const a of all("[data-page]")) a.dataset.page === page ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   document.body.classList.toggle("mini", page === "watch" || small); scrollTo(0, 0);
   if (page !== "watch") { document.title = "字幕工作台"; $("video").pause(); }
+  if (page !== "home") picking = null;
   if (page === "home") drawHome(); if (page === "jobs") { drawJobs(); await drawLog(); } if (page === "settings") await showSettings();
   if (id && id !== current) { current = id; dirty = false; watch = "video.mp4"; cues = []; $("cues").replaceChildren(); $("cues").scrollTop = 0; say(""); drawWatch(); loadVideo(); await loadCues(); } else if (id) drawWatch();
 });

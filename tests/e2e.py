@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""End-to-end test: real NASA download and real Whisper, in a temporary copy.
+
+Usage: python3 tests/e2e.py     (needs uv, ffmpeg and network access)
+
+Two steps are deliberately not real: translation is done by Claude in a session,
+so placeholder Chinese text stands in for it, and the YouTube step is a dry run.
+Uses a short clip and Whisper's smallest model to stay fast.
+"""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ID = "301_BlackHoles"
+
+
+def run(*cmd):
+    print("+", *cmd, flush=True)
+    r = subprocess.run([str(c) for c in cmd], stdout=subprocess.PIPE, text=True)
+    print(r.stdout, end="", flush=True)
+    if r.returncode:
+        sys.exit(f"FAILED (exit {r.returncode}): {cmd[0]}")
+    return r.stdout
+
+
+def expect(condition, message):
+    if not condition:
+        sys.exit(f"FAILED: {message}")
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        shutil.copytree(ROOT / "scripts", work / "scripts")
+        scripts, d = work / "scripts", work / "videos" / ID
+
+        # 1. Fetch
+        run(sys.executable, scripts / "fetch_nasa.py", ID, "--size", "mobile")
+        expect(json.loads((d / "source.json").read_text())["credit"] == "NASA", "no NASA credit")
+        expect((d / "en.official.srt").stat().st_size > 0, "no official captions")
+
+        # Keep 0:14-0:54, which is all narration.
+        run("ffmpeg", "-v", "error", "-ss", "14", "-t", "40", "-i", d / "video.mp4", "-c", "copy", d / "clip.mp4")
+        (d / "clip.mp4").replace(d / "video.mp4")
+
+        # 2. Transcribe
+        run(scripts / "transcribe.sh", ID, "tiny.en")
+        english = (d / "en.srt").read_text(encoding="utf-8")
+        for phrase in ("black hole", "gravitational", "telescope"):
+            expect(phrase in english.lower(), f"transcript lacks {phrase!r}")
+
+        # 3. Stand-in for the translation: same numbers and times, Chinese text
+        cues = [c.split("\n") for c in english.strip().split("\n\n")]
+        expect(len(cues) >= 5, f"only {len(cues)} cues")
+        (d / "zh-TW.srt").write_text(
+            "\n\n".join(f"{c[0]}\n{c[1]}\n測試字幕" for c in cues) + "\n", encoding="utf-8")
+
+        # 4. Check
+        expect("OK" in run(sys.executable, scripts / "check_srt.py", ID), "subtitle check did not pass")
+
+        # 5. Upload, dry run only
+        shutil.copy(ROOT / "videos" / ID / "upload.json", d)
+        out = run("uv", "run", "--script", scripts / "upload_youtube.py", ID, "--dry-run")
+        expect('"privacyStatus": "private"' in out and "nothing was sent" in out, "unexpected dry run output")
+    print("E2E OK")
+
+
+if __name__ == "__main__":
+    main()

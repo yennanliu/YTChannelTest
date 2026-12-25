@@ -29,6 +29,15 @@ uv run scripts/upload_youtube.py 301_BlackHoles
 
 影片檔不會進 git，執行步驟 1 就能重新下載。
 
+## 測試
+```bash
+tests/run.sh          # 單元測試，約 1 秒，網路服務都用假的替代
+python3 tests/e2e.py  # 端對端測試：真的下載 NASA 影片並執行 Whisper
+```
+端對端測試不含兩件事：翻譯用測試文字代替，YouTube 上傳只做 `--dry-run`。
+
+每次推到 `main` 或開 PR，GitHub Actions 會自動跑這兩種測試。
+
 ## 目前的影片
 | ID | 標題 | 狀態 |
 |---|---|---|

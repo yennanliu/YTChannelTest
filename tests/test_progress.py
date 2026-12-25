@@ -1,6 +1,7 @@
 import contextlib
 import io
 import unittest
+from unittest import mock
 
 from helpers import load
 
@@ -19,3 +20,7 @@ class ProgressTest(unittest.TestCase):
 
     def test_silent_on_the_command_line(self):
         self.assertEqual(self.output(False, 0.1), "")
+
+    def test_length_is_unknown_without_ffprobe(self):
+        with mock.patch("subprocess.run", side_effect=FileNotFoundError):
+            self.assertEqual(load("progress").duration("x"), 0)

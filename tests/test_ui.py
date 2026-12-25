@@ -68,6 +68,11 @@ class UiTest(unittest.TestCase):
         v = json.loads(self.get("/api/state")[1])["videos"][0]
         self.assertEqual((v["id"], v["fetch"], v["translate"], v["burn"]), ("My Clip", True, True, False))
 
+    def test_says_when_the_code_changed_since_it_started(self):
+        self.assertFalse(json.loads(self.get("/api/state")[1])["outdated"])
+        self.ui.STARTED_WITH["ui.py"] = 0
+        self.assertTrue(json.loads(self.get("/api/state")[1])["outdated"])
+
     def test_redone_transcript_means_translation_is_outdated(self):
         (self.dir / "source.srt").write_text(f"1\n{T1}\none\n")
         self.assertFalse(json.loads(self.get("/api/state")[1])["videos"][0]["translate"])

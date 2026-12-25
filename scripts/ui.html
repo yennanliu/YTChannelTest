@@ -4,12 +4,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>字幕工作台</title>
 <link rel="icon" href="data:,">
+<script>
+// Runs before the first paint, so the page never flashes the wrong theme.
+try { const t = localStorage.getItem("theme"); if (["light", "dark"].includes(t)) document.documentElement.dataset.theme = t; } catch {}
+</script>
 <style>
 :root { color-scheme: light dark;
   --bg: light-dark(#f4f5f7, #14171c); --panel: light-dark(#fff, #1c2027); --line: light-dark(#d9dde3, #323843);
   --text: light-dark(#1b2330, #e6e9ee); --muted: light-dark(#5c6675, #9aa4b3); --accent: light-dark(#0b5cad, #7db7f5);
   --on-accent: light-dark(#fff, #0d1a29); --ok: light-dark(#1a7340, #6fce94); --bad: light-dark(#b3261e, #ff9a91);
   --warn: light-dark(#8a5300, #f0b860); }
+[data-theme=light] { color-scheme: light; } [data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.5 system-ui, "PingFang TC", "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); }
 h1 { font-size: 17px; margin: 0; } h2 { font-size: 20px; margin: 0; line-height: 1.3; text-wrap: balance; } h3 { font-size: 15px; margin: 0; }
@@ -21,10 +26,13 @@ button.main { background: var(--accent); color: var(--on-accent); border-color: 
 a { color: var(--accent); } .muted { color: var(--muted); font-size: 13px; }
 .app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
 aside { border-right: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 20px; background: var(--panel); }
-main { padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+main { position: relative; padding: 60px 24px 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 form { display: flex; gap: 6px; margin-top: 8px; } form input { flex: 1; min-width: 0; }
 .list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
 #found { max-height: 45vh; overflow: auto; }
+.theme { position: absolute; top: 14px; right: 24px; display: flex; }
+.theme button { padding: 4px 12px; font-size: 13px; } .theme button:first-child { border-radius: 6px 0 0 6px; } .theme button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.theme [aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .item { text-align: left; white-space: normal; border-color: transparent; padding: 8px 10px; width: 100%; }
 .item[aria-current=true] { background: var(--bg); border-color: var(--line); }
 .item b { display: block; font-weight: 600; line-height: 1.35; }
@@ -43,7 +51,8 @@ pre { grid-column: 1/-1; margin: 0; padding: 10px; background: var(--bg); border
 #msg { min-height: 0; } #msg:not(:empty) { padding: 8px 12px; border-radius: 6px; border: 1px solid currentColor; white-space: pre-line; }
 #msg.bad { color: var(--bad); } #msg.ok { color: var(--ok); } #msg.warn { color: var(--warn); }
 [hidden] { display: none !important; }
-@media (max-width: 960px) { .app, .work { grid-template-columns: minmax(0, 1fr); } aside { border-right: 0; border-bottom: 1px solid var(--line); } .player { position: static; } }
+@media (max-width: 960px) { .app { position: relative; } main { position: static; padding-top: 20px; } .theme { right: 16px; }
+  .app, .work { grid-template-columns: minmax(0, 1fr); } aside { border-right: 0; border-bottom: 1px solid var(--line); } .player { position: static; } }
 </style>
 <div class="app">
 <aside>
@@ -54,6 +63,7 @@ pre { grid-column: 1/-1; margin: 0; padding: 10px; background: var(--bg); border
     <div class="list" id="found"></div></section>
 </aside>
 <main>
+  <div class="theme" role="group" aria-label="介面顏色"><button data-set="light">淺色</button><button data-set="dark">深色</button></div>
   <div id="msg" role="status"></div>
   <p id="none" class="muted">從左邊選一支影片，或搜尋 NASA 影片來新增。</p>
   <div id="detail" hidden style="display:contents">
@@ -207,6 +217,17 @@ async function refresh() {
 let offline = false;
 async function tick() { try { await refresh(); if (offline) { offline = false; say(""); } } catch (e) { offline = true; say("連不到程式，請確認 scripts/ui.py 還在執行。"); } setTimeout(tick, 1500); }
 addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+const darkMode = matchMedia("(prefers-color-scheme: dark)");
+function drawTheme() {  // follows the system until a choice is made
+  const now = document.documentElement.dataset.theme || (darkMode.matches ? "dark" : "light");
+  for (const b of document.querySelectorAll("[data-set]")) b.setAttribute("aria-pressed", b.dataset.set === now);
+}
+for (const b of document.querySelectorAll("[data-set]")) b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.set;
+  try { localStorage.setItem("theme", b.dataset.set); } catch {}
+  drawTheme();
+};
+darkMode.onchange = drawTheme; drawTheme();
 drawJobs();
 tick().then(() => { const id = decodeURIComponent(location.hash.slice(1)), v = state.videos.find(x => x.id === id) || state.videos[0]; if (v) select(v.id); });
 </script>

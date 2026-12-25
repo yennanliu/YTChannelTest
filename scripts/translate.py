@@ -21,6 +21,7 @@ from check_srt import MIN_SECONDS, check, parse, seconds  # noqa: E402
 from progress import progress  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_MODEL = "opus"
 ATTEMPTS = 4
 SENTENCE_END = (".", "?", "!", "。", "？", "！")
 WHOLE = 80      # up to this many cues go in one request
@@ -248,7 +249,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("id")
     p.add_argument("--force", action="store_true", help="replace an existing zh-TW.srt")
-    p.add_argument("--model", default="opus")
+    p.add_argument("--model", default=DEFAULT_MODEL)
     a = p.parse_args()
     d = ROOT / "videos" / a.id
     en, zh = d / "source.srt", d / "zh-TW.srt"

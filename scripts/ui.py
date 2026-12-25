@@ -27,6 +27,7 @@ from pathlib import Path
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 import import_video  # noqa: E402
+import system_info  # noqa: E402
 from check_srt import check, parse  # noqa: E402
 from upload_youtube import may_upload  # noqa: E402
 
@@ -53,6 +54,7 @@ STARTED_WITH = code_version()
 MAX_LOG = 200_000
 MAX_FILE = 8 * 1024 ** 3
 ACTIVE = ("queued", "running")
+FILES = ("original.*", "video.mp4", "source.srt", "zh-TW.srt", "zh-TW.mp4")  # shown, and allowed to be opened
 
 
 class Refused(Exception):
@@ -179,6 +181,41 @@ def translated(d):
     return [c[:2] for c in en] == [c[:2] for c in zh]
 
 
+def list_files(d):
+    return [{"name": f.name, "size": f.stat().st_size} for pattern in FILES for f in sorted(d.glob(pattern)) if f.is_file()]
+
+
+def open_path(path, reveal=False):
+    """Open a file or folder in its usual app, or show it in the file manager."""
+    if not path.exists():
+        raise Refused(404, "檔案不存在")
+    if sys.platform == "darwin":
+        commands = [["open", "-R", path]] if reveal else [["open", path]]
+        if path.suffix in (".srt", ".json", ".md"):
+            commands.append(["open", "-t", path])  # no app is set for this type: use the text editor
+    else:
+        commands = [["xdg-open", path.parent if reveal else path]]
+    for cmd in commands:
+        try:
+            if subprocess.run([str(c) for c in cmd], capture_output=True, timeout=20).returncode == 0:
+                return
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    raise Refused(500, "無法開啟，請複製路徑自行開啟")
+
+
+def open_request(body):
+    """Only known files of known videos, and the places on the settings page, can be opened."""
+    if "place" in body:
+        path = system_info.places(ROOT).get(body["place"]) if isinstance(body["place"], str) else None
+    else:
+        d, name = folder(body.get("video")), body.get("name")
+        path = d if name is None else next((d / f["name"] for f in list_files(d) if f["name"] == name), None)
+    if path is None:
+        raise Refused(404, "檔案不存在")
+    open_path(path, reveal=bool(body.get("reveal")))
+
+
 def list_videos():
     videos = []
     for d in sorted((ROOT / "videos").glob("*/")):
@@ -187,7 +224,7 @@ def list_videos():
         has = lambda name: (d / name).is_file()
         zh, burned = d / "zh-TW.srt", d / "zh-TW.mp4"
         videos.append({
-            "id": d.name,
+            "id": d.name, "folder": str(d), "files": list_files(d),
             "title": read_json(d / "source.json").get("title") or d.name,
             "page": read_json(d / "source.json").get("page"),
             "may_upload": may_upload(read_json(d / "source.json")),
@@ -321,6 +358,8 @@ class Handler(BaseHTTPRequestHandler):
             case ["api", "state"]:
                 self.send(200, {"videos": list_videos(), "jobs": self.jobs.summary(),
                                 "outdated": code_version() != STARTED_WITH})
+            case ["api", "settings"]:
+                self.send(200, system_info.collect(ROOT))
             case ["api", "search"]:
                 self.send(200, search(query.get("q", "")))
             case ["api", "cues", v]:
@@ -360,6 +399,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, {"n": self.jobs.add(body.get("video"), body.get("steps"), body.get("replace"))})
             case ["api", "jobs", n, "cancel"] if n.isdecimal():
                 self.jobs.cancel(int(n))
+                self.send(200, {})
+            case ["api", "open"]:
+                open_request(body)
                 self.send(200, {})
             case ["api", "cues", v]:
                 d = folder(v)

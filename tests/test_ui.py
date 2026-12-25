@@ -6,6 +6,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from helpers import load
 
@@ -67,6 +68,50 @@ class UiTest(unittest.TestCase):
         self.assertIn("字幕工作台", self.get("/")[1].decode())
         v = json.loads(self.get("/api/state")[1])["videos"][0]
         self.assertEqual((v["id"], v["fetch"], v["translate"], v["burn"]), ("My Clip", True, True, False))
+
+    def test_opens_only_known_files_and_places(self):
+        opened = []
+        self.ui.open_path = lambda path, reveal=False: opened.append((path, reveal))
+        (self.dir / "youtube.json").write_text("{}")
+        for body in ({"video": "My Clip", "name": "video.mp4", "reveal": True}, {"video": "My Clip"}, {"place": "videos"}):
+            self.assertEqual(self.post("/api/open", body)[0], 200)
+        self.assertEqual(opened, [(self.dir / "video.mp4", True), (self.dir, False), (self.ui.ROOT / "videos", False)])
+        for body in ({"video": "My Clip", "name": "../../secret.txt"}, {"video": "My Clip", "name": "youtube.json"},
+                     {"video": "My Clip", "name": "*"}, {"video": "My Clip", "name": ["video.mp4"]}, {"video": "..", "name": "secret.txt"},
+                     {"place": "/etc"}, {"place": ["videos"]}, {}):
+            self.assertEqual(self.post("/api/open", body)[0], 404, body)
+        self.assertEqual(self.post("/api/open", {"video": "My Clip"}, headers={})[0], 403)
+        self.assertEqual(len(opened), 3)
+
+    def test_file_without_an_app_opens_in_the_text_editor(self):
+        calls = []
+
+        def run(cmd, **kwargs):
+            calls.append(cmd)
+            return mock.Mock(returncode=0 if "-t" in cmd else 1)
+
+        with mock.patch.object(self.ui.sys, "platform", "darwin"), mock.patch.object(self.ui.subprocess, "run", run):
+            self.ui.open_path(self.dir / "zh-TW.srt")
+            self.assertEqual(calls[-1][:2], ["open", "-t"])
+            with self.assertRaises(self.ui.Refused):
+                self.ui.open_path(self.dir / "video.mp4")
+
+    def test_files_are_listed_with_folder(self):
+        v = json.loads(self.get("/api/state")[1])["videos"][0]
+        self.assertEqual(v["folder"], str(self.dir))
+        self.assertEqual([f["name"] for f in v["files"]], ["video.mp4", "source.srt", "zh-TW.srt"])
+
+    def test_settings_report_missing_tools_and_no_secrets(self):
+        info = self.ui.system_info
+        with mock.patch.object(info, "output", lambda *cmd: None if cmd[0] == "node" else "tool 1.2.3 x"), \
+                mock.patch.object(info.upload_youtube, "CONFIG", self.ui.ROOT / "none"):
+            status, data = self.get("/api/settings")
+        self.assertEqual(status, 200)
+        s = json.loads(data)
+        self.assertEqual({t["name"]: t["version"] for t in s["tools"]}["node"], None)
+        self.assertEqual({t["name"]: t["version"] for t in s["tools"]}["uv"], "1.2.3")
+        self.assertEqual(s["disk"]["videos"], 10 + len(EN) + len(ZH.encode()))
+        self.assertEqual({p["key"]: p["exists"] for p in s["places"]}["google"], False)
 
     def test_says_when_the_code_changed_since_it_started(self):
         self.assertFalse(json.loads(self.get("/api/state")[1])["outdated"])

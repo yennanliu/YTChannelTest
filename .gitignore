@@ -15,3 +15,4 @@ token.json
 videos/yt-*/
 videos/file-*/
 videos/.incoming-*
+videos/*/thumb*.jpg

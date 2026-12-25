@@ -20,9 +20,9 @@ def progress(fraction):
 
 def duration(video):
     """Length in seconds, or 0 if unknown."""
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(video)],
-                       capture_output=True, text=True)
     try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", str(video)],
+                           capture_output=True, text=True)
         return float(json.loads(r.stdout)["format"]["duration"])
-    except (ValueError, KeyError):
+    except (OSError, ValueError, KeyError):  # ffprobe is missing, or this is not a video
         return 0

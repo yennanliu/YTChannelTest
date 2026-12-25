@@ -7,6 +7,7 @@ Listens on 127.0.0.1 only. Jobs run one at a time: Whisper and ffmpeg each use
 most of the machine. The job list lives in memory and is lost on exit.
 """
 import argparse
+import functools
 import json
 import mimetypes
 import os
@@ -29,6 +30,7 @@ sys.path.insert(0, str(SCRIPTS))
 import import_video  # noqa: E402
 import system_info  # noqa: E402
 from check_srt import check, parse  # noqa: E402
+from progress import duration  # noqa: E402
 from upload_youtube import may_upload  # noqa: E402
 
 ROOT = SCRIPTS.parent
@@ -216,18 +218,57 @@ def open_request(body):
     open_path(path, reveal=bool(body.get("reveal")))
 
 
+@functools.lru_cache(maxsize=None)
+def video_seconds(path, changed):
+    """The page asks for the state every 1.5 s, so each version of a file is measured once."""
+    return duration(path)
+
+
+THUMBNAIL_LOCK = threading.Lock()
+
+
+def thumbnail(d):
+    """A frame of the video as JPEG, made on first use and kept next to the video."""
+    source, thumb = d / "video.mp4", d / "thumb.jpg"
+    if not source.is_file():
+        raise Refused(404, "影片還沒下載")
+    with THUMBNAIL_LOCK:
+        if not thumb.is_file() or thumb.stat().st_mtime < source.stat().st_mtime:
+            tmp = d / "thumb.part.jpg"
+            # Skip the opening titles, then let ffmpeg pick a typical frame.
+            start = video_seconds(source, source.stat().st_mtime_ns) * 0.2
+            try:
+                ok = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-y", "-ss", f"{start:.2f}", "-i", str(source),
+                                     "-vf", "thumbnail=50,scale=960:960:force_original_aspect_ratio=decrease",
+                                     "-frames:v", "1", str(tmp)], capture_output=True, timeout=60).returncode == 0
+                if not ok or not tmp.is_file():
+                    raise Refused(404, "無法產生縮圖")
+                tmp.replace(thumb)
+            except (OSError, subprocess.TimeoutExpired):
+                raise Refused(500, "無法產生縮圖")
+            finally:
+                tmp.unlink(missing_ok=True)
+        return thumb.read_bytes()
+
+
 def list_videos():
     videos = []
     for d in sorted((ROOT / "videos").glob("*/")):
         if not valid_id(d.name):
             continue
         has = lambda name: (d / name).is_file()
-        zh, burned = d / "zh-TW.srt", d / "zh-TW.mp4"
+        zh, burned, original, info = d / "zh-TW.srt", d / "zh-TW.mp4", d / "video.mp4", d / "source.json"
+        source = read_json(info)
+        changed = original.stat().st_mtime_ns if has("video.mp4") else None
         videos.append({
             "id": d.name, "folder": str(d), "files": list_files(d),
-            "title": read_json(d / "source.json").get("title") or d.name,
-            "page": read_json(d / "source.json").get("page"),
-            "may_upload": may_upload(read_json(d / "source.json")),
+            "title": source.get("title") or d.name, "page": source.get("page"),
+            "channel": source.get("channel") or source.get("credit"),
+            "language": source.get("language", "en"), "rights": source.get("rights"),
+            "added": info.stat().st_mtime if has("source.json") else 0,
+            "seconds": video_seconds(original, changed) if changed else None,
+            "thumb": str(changed) if changed else None,  # a new version means a new picture
+            "may_upload": may_upload(source),
             "upload_title": read_json(d / "upload.json").get("title"),
             "youtube": read_json(d / "youtube.json").get("video_id"),
             "fetch": has("video.mp4"), "transcribe": has("source.srt"), "translate": translated(d),
@@ -317,13 +358,13 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
-    def send(self, status, body, kind="application/json; charset=utf-8"):
+    def send(self, status, body, kind="application/json; charset=utf-8", cache="no-store"):
         data = body if isinstance(body, bytes) else (
             body if isinstance(body, str) else json.dumps(body, ensure_ascii=False)).encode()
         self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Cache-Control", cache)
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.end_headers()
@@ -366,6 +407,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.send(200, load_cues(folder(v)))
             case ["api", "jobs", n] if n.isdecimal() and 1 <= int(n) <= len(self.jobs.items):
                 self.send(200, {"log": self.jobs.items[int(n) - 1]["log"]})
+            case ["thumb", v]:
+                self.send(200, thumbnail(folder(v)), "image/jpeg", "max-age=31536000")
             case ["vtt", v]:
                 self.send(200, vtt(folder(v)), "text/vtt; charset=utf-8")
             case ["media", v, ("video.mp4" | "zh-TW.mp4") as name]:

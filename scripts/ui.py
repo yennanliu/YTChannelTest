@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
-"""Local web UI for the subtitle workflow. Standard library only.
+#!/usr/bin/env -S uv run
+"""Local web UI for the subtitle workflow.
 
-Usage: python3 scripts/ui.py [--port 8765] [--no-open]
+Usage: uv run scripts/ui.py [--port 8765] [--no-open]
 
 Listens on 127.0.0.1 only. Jobs run one at a time: Whisper and ffmpeg each use
 most of the machine. The job list lives in memory and is lost on exit.
@@ -27,13 +27,14 @@ sys.path.insert(0, str(SCRIPTS))
 from check_srt import check, parse  # noqa: E402
 
 ROOT = SCRIPTS.parent
+UV = ["uv", "run", "--locked"]
 STEPS = {
-    "fetch": lambda v, r: [sys.executable, "scripts/fetch_nasa.py", v],
+    "fetch": lambda v, r: [*UV, "scripts/fetch_nasa.py", v],
     "transcribe": lambda v, r: ["scripts/transcribe.sh", v],
-    "translate": lambda v, r: [sys.executable, "scripts/translate.py", v] + (["--force"] if r else []),
-    "check": lambda v, r: [sys.executable, "scripts/check_srt.py", v],
-    "burn": lambda v, r: ["uv", "run", "scripts/burn_subtitles.py", v],
-    "upload": lambda v, r: ["uv", "run", "scripts/upload_youtube.py", v, "--yes"],
+    "translate": lambda v, r: [*UV, "scripts/translate.py", v] + (["--force"] if r else []),
+    "check": lambda v, r: [*UV, "scripts/check_srt.py", v],
+    "burn": lambda v, r: [*UV, "scripts/burn_subtitles.py", v],
+    "upload": lambda v, r: [*UV, "scripts/upload_youtube.py", v, "--yes"],
 }
 MAX_LOG = 200_000
 ACTIVE = ("queued", "running")

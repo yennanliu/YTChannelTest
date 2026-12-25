@@ -7,7 +7,7 @@ from pathlib import Path
 
 from helpers import ROOT
 
-FAKE_UVX = """#!/usr/bin/env bash
+FAKE_UV = """#!/usr/bin/env bash
 [[ -n "${FAKE_FAIL:-}" ]] && exit 3
 echo "$@" > "$ARGS_FILE"
 while [[ $# -gt 0 ]]; do [[ "$1" == --output_dir ]] && out="$2"; shift; done
@@ -23,8 +23,8 @@ class TranscribeTest(unittest.TestCase):
         for d in ("scripts", "bin", "videos/x"):
             (self.root / d).mkdir(parents=True)
         shutil.copy(ROOT / "scripts/transcribe.sh", self.root / "scripts")
-        (self.root / "bin/uvx").write_text(FAKE_UVX)
-        (self.root / "bin/uvx").chmod(0o755)
+        (self.root / "bin/uv").write_text(FAKE_UV)
+        (self.root / "bin/uv").chmod(0o755)
         self.dir = self.root / "videos/x"
 
     def run_script(self, *args, **env):

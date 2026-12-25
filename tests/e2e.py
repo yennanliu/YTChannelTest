@@ -1,13 +1,14 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run
 """End-to-end test: real NASA download and real Whisper, in a temporary copy.
 
-Usage: python3 tests/e2e.py     (needs uv, ffmpeg and network access)
+Usage: uv run tests/e2e.py     (needs ffmpeg and network access)
 
 Two steps are deliberately not real: translation is done by Claude in a session,
 so placeholder Chinese text stands in for it, and the YouTube step is a dry run.
 Uses a short clip and Whisper's smallest model to stay fast.
 """
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -36,6 +37,10 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
         shutil.copytree(ROOT / "scripts", work / "scripts")
+        for name in ("pyproject.toml", "uv.lock"):
+            shutil.copy(ROOT / name, work)
+        # Reuse the project's environment instead of building one in the copy.
+        os.environ["UV_PROJECT_ENVIRONMENT"] = str(ROOT / ".venv")
         scripts, d = work / "scripts", work / "videos" / ID
 
         # 1. Fetch
@@ -63,12 +68,12 @@ def main():
         expect("OK" in run(sys.executable, scripts / "check_srt.py", ID), "subtitle check did not pass")
 
         # 5. Burn the subtitles into the picture
-        run("uv", "run", "--script", scripts / "burn_subtitles.py", ID)
+        run(sys.executable, scripts / "burn_subtitles.py", ID)
         expect((d / "zh-TW.mp4").stat().st_size > 100_000, "burned video is missing or tiny")
 
         # 6. Upload, dry run only
         shutil.copy(ROOT / "videos" / ID / "upload.json", d)
-        out = run("uv", "run", "--script", scripts / "upload_youtube.py", ID, "--dry-run")
+        out = run(sys.executable, scripts / "upload_youtube.py", ID, "--dry-run")
         expect('"privacyStatus": "private"' in out and "nothing was sent" in out, "unexpected dry run output")
     print("E2E OK")
 

@@ -1,8 +1,4 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.10"
-# dependencies = ["imageio-ffmpeg>=0.6,<1"]
-# ///
+#!/usr/bin/env -S uv run
 """Burn zh-TW.srt into the picture: videos/<id>/video.mp4 -> zh-TW.mp4.
 
 Usage: uv run scripts/burn_subtitles.py <id> [--font "Heiti TC"]

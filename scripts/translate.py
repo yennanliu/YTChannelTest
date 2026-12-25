@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run
 """Translate videos/<id>/en.srt to zh-TW.srt with Claude Code.
 
-Usage: python3 scripts/translate.py <id> [--force] [--model opus]
+Usage: uv run scripts/translate.py <id> [--force] [--model opus]
 
 Needs the `claude` command, already signed in. Claude only sees the text and
 returns text: it has no tools, and numbers and timestamps are copied by this

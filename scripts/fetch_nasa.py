@@ -1,7 +1,7 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run
 """Download a video (and NASA's own captions, if any) from images.nasa.gov.
 
-Usage: python3 scripts/fetch_nasa.py <nasa_id> [--size medium]
+Usage: uv run scripts/fetch_nasa.py <nasa_id> [--size medium]
 Writes videos/<nasa_id>/video.mp4, en.official.srt and source.json.
 """
 import argparse

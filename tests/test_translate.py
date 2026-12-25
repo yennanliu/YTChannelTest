@@ -30,8 +30,8 @@ class TranslateTest(unittest.TestCase):
         self.dir.mkdir(parents=True)
         (self.tr.ROOT / "docs").mkdir()
         (self.tr.ROOT / "docs/translation-rules.md").write_text("rules")
-        (self.dir / "en.srt").write_text(EN)
-        (self.dir / "source.json").write_text(json.dumps({"title": "T", "page": "https://p"}))
+        (self.dir / "source.srt").write_text(EN)
+        (self.dir / "source.json").write_text(json.dumps({"title": "T", "page": "https://p", "credit": "NASA"}))
         self.zh = self.dir / "zh-TW.srt"
 
     def run_main(self, *answers, args=()):
@@ -49,7 +49,7 @@ class TranslateTest(unittest.TestCase):
 
     def test_drops_invented_cues_from_both_files(self):
         self.run_main(answer("你好", None, "再見", "結束"))
-        en, zh = self.tr.parse(self.dir / "en.srt"), self.tr.parse(self.zh)
+        en, zh = self.tr.parse(self.dir / "source.srt"), self.tr.parse(self.zh)
         self.assertEqual([c[:2] for c in en], [c[:2] for c in zh])
         self.assertEqual([(c[0], c[2]) for c in zh], [("1", ["你好"]), ("2", ["再見"]), ("3", ["結束"])])
 
@@ -66,7 +66,7 @@ class TranslateTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.run_main(*[answer(None, None, None, "結束")] * 3)
         self.assertFalse(self.zh.exists())
-        self.assertEqual((self.dir / "en.srt").read_text(), EN)
+        self.assertEqual((self.dir / "source.srt").read_text(), EN)
 
     def test_existing_translation_needs_force(self):
         self.zh.write_text("proofread")
@@ -84,9 +84,17 @@ class TranslateTest(unittest.TestCase):
         load("upload_youtube").video_body(meta)
         self.assertIn("影片來源：NASA", meta["description"])
         f.write_text("mine")
-        (self.dir / "en.srt").write_text(EN)
+        (self.dir / "source.srt").write_text(EN)
         self.run_main(good, args=["--force"])
         self.assertEqual(f.read_text(), "mine")
+
+    def test_imported_video_metadata_does_not_mention_nasa(self):
+        meta = self.tr.upload_metadata(answer(), {"title": "T", "channel": "C", "page": "https://p", "rights": "cc-by",
+                                                  "language": "ja"})
+        self.assertNotIn("NASA", json.dumps(meta))
+        self.assertIn("原片頻道：C", meta["description"])
+        self.assertIn("CC BY", meta["description"])
+        self.assertEqual(meta["audio_language"], "ja")
 
     def test_claude_failure_is_reported(self):
         failed = subprocess.CompletedProcess([], 1, "", "not signed in")

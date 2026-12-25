@@ -1,6 +1,6 @@
 # YTChannelTest
 
-把有權使用的英文影片做成繁體中文（台灣）字幕的小流程。
+把有權使用的外語影片做成繁體中文（台灣）字幕的小流程。
 
 ## 需要的工具
 - [`uv`](https://docs.astral.sh/uv/)：管理 Python 和所有套件，不用自己裝 Python 或建虛擬環境
@@ -16,6 +16,7 @@
 uv run scripts/ui.py
 ```
 瀏覽器會開啟 http://127.0.0.1:8765 ，可以：
+- 貼上 YouTube 網址或選擇影片檔，自動加上繁中字幕
 - 搜尋並新增 NASA 影片，一鍵執行下載 → 轉錄 → 翻譯 → 檢查 → 燒字幕
 - 看所有影片的進度和工作紀錄，也能取消工作
 - 邊看影片邊校對字幕，儲存後立刻看到結果
@@ -28,7 +29,7 @@ uv run scripts/ui.py
 # 1. 從 NASA 官方影像庫下載影片、官方字幕（若有）與來源資訊
 uv run scripts/fetch_nasa.py 301_BlackHoles
 
-# 2. 在本機用 Whisper 產生英文字幕（會覆寫 en.srt）
+# 2. 在本機用 Whisper 產生原文字幕（會覆寫 source.srt）
 scripts/transcribe.sh 301_BlackHoles
 
 # 3. 用 Claude Code 翻譯（要先安裝並登入 claude 指令，會使用你的 Claude 額度）
@@ -52,6 +53,21 @@ uv run scripts/upload_youtube.py 301_BlackHoles
 第一次上傳前要先完成 [Google 授權設定](docs/youtube-upload.md)。標題和說明寫在 `videos/<id>/upload.json`。
 
 影片檔不會進 git，執行步驟 1 就能重新下載。
+
+## 匯入 YouTube 影片或自己的檔案
+```bash
+# 用自己的檔案（建議）。網址可省略，只用來帶入標題和頻道
+uv run scripts/import_video.py --file talk.mp4 --url https://youtu.be/... --rights own --lang en
+
+# 只給網址，用 yt-dlp 下載
+uv run scripts/import_video.py --url https://youtu.be/... --rights personal --lang ja
+```
+指令會印出影片 ID，接著從上面的步驟 2 繼續。
+
+- **下載前請確認權利。** YouTube 服務條款不允許未經 YouTube 和權利人許可的下載，CC BY 影片也一樣。
+- `--rights` 必填：`own`（自己的）、`permission`（已取得授權）、`cc-by`、`public-domain`、`personal`（只供自己觀看，不能上傳）。
+- 匯入的影片和字幕只留在這台電腦，不會進 git。
+- `yt-dlp` 免費，不需要帳號。YouTube 改版後可能失效，更新方式：`uv lock --upgrade-package yt-dlp`。電腦上要有 `node` 或 `deno`。
 
 ## 測試
 ```bash

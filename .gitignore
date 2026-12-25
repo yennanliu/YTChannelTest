@@ -10,3 +10,8 @@ client_secret*.json
 token.json
 
 .venv/
+
+# Imported videos stay on this computer: the repo is public and others may own them
+videos/yt-*/
+videos/file-*/
+videos/.incoming-*

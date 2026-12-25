@@ -11,6 +11,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -18,18 +19,22 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+import uuid
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
+import import_video  # noqa: E402
 from check_srt import check, parse  # noqa: E402
+from upload_youtube import may_upload  # noqa: E402
 
 ROOT = SCRIPTS.parent
 UV = ["uv", "run", "--locked"]
 STEPS = {
-    "fetch": lambda v, r: [*UV, "scripts/fetch_nasa.py", v],
+    "fetch": lambda v, r: [*UV, "scripts/import_video.py", "--fetch", v] if imported(v)
+    else [*UV, "scripts/fetch_nasa.py", v],
     "transcribe": lambda v, r: ["scripts/transcribe.sh", v],
     "translate": lambda v, r: [*UV, "scripts/translate.py", v] + (["--force"] if r else []),
     "check": lambda v, r: [*UV, "scripts/check_srt.py", v],
@@ -37,6 +42,7 @@ STEPS = {
     "upload": lambda v, r: [*UV, "scripts/upload_youtube.py", v, "--yes"],
 }
 MAX_LOG = 200_000
+MAX_FILE = 8 * 1024 ** 3
 ACTIVE = ("queued", "running")
 
 
@@ -44,6 +50,10 @@ class Refused(Exception):
     def __init__(self, status, message):
         super().__init__(message)
         self.status = status
+
+
+def imported(v):
+    return v.startswith(("yt-", "file-"))
 
 
 def valid_id(v):
@@ -149,9 +159,9 @@ def read_json(path):
 
 
 def translated(d):
-    """False if there is no translation, or en.srt was redone since."""
+    """False if there is no translation, or source.srt was redone since."""
     try:
-        en, zh = parse(d / "en.srt"), parse(d / "zh-TW.srt")
+        en, zh = parse(d / "source.srt"), parse(d / "zh-TW.srt")
     except (OSError, SystemExit):
         return False
     return [c[:2] for c in en] == [c[:2] for c in zh]
@@ -168,9 +178,10 @@ def list_videos():
             "id": d.name,
             "title": read_json(d / "source.json").get("title") or d.name,
             "page": read_json(d / "source.json").get("page"),
+            "may_upload": may_upload(read_json(d / "source.json")),
             "upload_title": read_json(d / "upload.json").get("title"),
             "youtube": read_json(d / "youtube.json").get("video_id"),
-            "fetch": has("video.mp4"), "transcribe": has("en.srt"), "translate": translated(d),
+            "fetch": has("video.mp4"), "transcribe": has("source.srt"), "translate": translated(d),
             "burn": has("zh-TW.mp4"),
             "stale": has("zh-TW.srt") and has("zh-TW.mp4") and zh.stat().st_mtime > burned.stat().st_mtime,
         })
@@ -178,9 +189,9 @@ def list_videos():
 
 
 def load_cues(d):
-    if not (d / "en.srt").is_file():
+    if not (d / "source.srt").is_file():
         return {"cues": [], "errors": [], "warnings": []}
-    en = parse(d / "en.srt")
+    en = parse(d / "source.srt")
     zh = parse(d / "zh-TW.srt") if (d / "zh-TW.srt").is_file() else []
     errors, warnings = check(en, zh) if zh else ([], [])
     text = {n: "\n".join(lines) for n, _, lines in zh}
@@ -189,9 +200,9 @@ def load_cues(d):
 
 
 def save_cues(d, texts):
-    en = parse(d / "en.srt")
+    en = parse(d / "source.srt")
     if not isinstance(texts, list) or len(texts) != len(en) or not all(isinstance(t, str) for t in texts):
-        raise Refused(409, "字幕段數和 en.srt 不同，請重新整理頁面")
+        raise Refused(409, "字幕段數和 source.srt 不同，請重新整理頁面")
     # Blank lines would split a cue in two.
     zh = [(n, t, [l.strip() for l in x.splitlines() if l.strip()] or [""]) for (n, t, _), x in zip(en, texts)]
     errors, warnings = check(en, zh)
@@ -221,6 +232,33 @@ def search(q):
     found = [i["data"][0] for i in items if i.get("data")]
     return [{"id": x["nasa_id"], "title": x.get("title", ""), "date": x.get("date_created", "")[:10],
              "description": x.get("description", "")[:240]} for x in found if valid_id(x.get("nasa_id"))]
+
+
+def import_request(query, stream, length):
+    """Save the request body, if any, as the video file and register the import."""
+    tmp = None
+    try:
+        if length:
+            (ROOT / "videos").mkdir(exist_ok=True)
+            if length > shutil.disk_usage(ROOT).free // 2:
+                raise Refused(413, "磁碟空間不足")
+            tmp = ROOT / "videos" / f".incoming-{uuid.uuid4().hex}"
+            with tmp.open("wb") as f:
+                left = length
+                while left and (chunk := stream.read(min(left, 1 << 20))):
+                    f.write(chunk)
+                    left -= len(chunk)
+            if left:
+                raise Refused(400, "檔案沒有傳完")
+        return import_video.register(query.get("url", ""), query.get("rights"), query.get("lang", "auto"),
+                                     tmp, query.get("name"))
+    except ValueError as e:
+        raise Refused(400, str(e))
+    except FileExistsError as e:
+        raise Refused(409, str(e))
+    finally:
+        if tmp:
+            tmp.unlink(missing_ok=True)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -285,6 +323,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def post(self, path, query):
         length = self.headers.get("Content-Length", "")
+        if path == ["api", "import"] and length.isdecimal() and int(length) <= MAX_FILE:
+            self.close_connection = True  # a refused body may be left unread
+            if self.headers.get("X-Subtitle-UI") != "1":
+                raise Refused(403, "forbidden")
+            return self.send(200, {"id": import_request(query, self.rfile, int(length))})
         # Read the body first, so a refusal leaves the connection usable.
         if not length.isdecimal() or int(length) > 2_000_000:
             self.close_connection = True

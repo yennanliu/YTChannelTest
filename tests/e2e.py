@@ -46,7 +46,7 @@ def main():
         # 1. Fetch
         run(sys.executable, scripts / "fetch_nasa.py", ID, "--size", "mobile")
         expect(json.loads((d / "source.json").read_text())["credit"] == "NASA", "no NASA credit")
-        expect((d / "en.official.srt").stat().st_size > 0, "no official captions")
+        expect((d / "source.official.srt").stat().st_size > 0, "no official captions")
 
         # Keep 0:14-0:54, which is all narration.
         run("ffmpeg", "-v", "error", "-ss", "14", "-t", "40", "-i", d / "video.mp4", "-c", "copy", d / "clip.mp4")
@@ -54,7 +54,7 @@ def main():
 
         # 2. Transcribe
         run(scripts / "transcribe.sh", ID, "tiny.en")
-        english = (d / "en.srt").read_text(encoding="utf-8")
+        english = (d / "source.srt").read_text(encoding="utf-8")
         for phrase in ("black hole", "gravitational", "telescope"):
             expect(phrase in english.lower(), f"transcript lacks {phrase!r}")
 
@@ -75,6 +75,13 @@ def main():
         shutil.copy(ROOT / "videos" / ID / "upload.json", d)
         out = run(sys.executable, scripts / "upload_youtube.py", ID, "--dry-run")
         expect('"privacyStatus": "private"' in out and "nothing was sent" in out, "unexpected dry run output")
+
+        # 7. Import a local file (YouTube itself is never contacted here)
+        out = run(sys.executable, scripts / "import_video.py", "--file", d / "video.mp4", "--rights", "personal",
+                  "--lang", "en")
+        imported = work / "videos" / out.split("id: ")[1].split()[0]
+        expect((imported / "video.mp4").stat().st_size > 100_000, "imported video is missing or tiny")
+        expect((d / "video.mp4").is_file(), "the original file was moved")
     print("E2E OK")
 
 

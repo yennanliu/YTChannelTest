@@ -2,7 +2,7 @@
 """Download a video (and NASA's own captions, if any) from images.nasa.gov.
 
 Usage: uv run scripts/fetch_nasa.py <nasa_id> [--size medium]
-Writes videos/<nasa_id>/video.mp4, en.official.srt and source.json.
+Writes videos/<nasa_id>/video.mp4, source.official.srt and source.json.
 """
 import argparse
 import json
@@ -54,7 +54,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     download(video, out / "video.mp4")
     if captions:
-        download(captions, out / "en.official.srt")
+        download(captions, out / "source.official.srt")
     source = {k: meta.get(k) for k in ("nasa_id", "title", "date_created", "center", "description")}
     source["page"] = f"https://images.nasa.gov/details/{urllib.parse.quote(a.nasa_id)}"
     source["credit"] = "NASA"

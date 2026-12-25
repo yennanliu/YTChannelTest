@@ -2,7 +2,8 @@
 """Check that a translated SRT still lines up with its source SRT.
 
 Usage: python3 scripts/check_srt.py <id>
-Fails on changed numbering/timestamps, empty cues, or lines that are too long.
+Fails on changed numbering/timestamps, empty or implausibly
+short cues, or lines that are too long.
 Warns on fast cues. It cannot judge whether the translation is correct.
 """
 import re
@@ -12,6 +13,7 @@ from pathlib import Path
 MAX_LINE = 18   # full-width characters per line
 MAX_LINES = 2
 MAX_CPS = 9     # characters per second, warning only
+MIN_SECONDS = 0.3  # Whisper invents tiny cues over music or silence
 TIME = re.compile(r"(\d+):(\d\d):(\d\d),(\d{3}) --> (\d+):(\d\d):(\d\d),(\d{3})")
 
 
@@ -51,6 +53,9 @@ def check(src, dst):
         duration = seconds(t2)
         if duration <= 0:
             errors.append(f"cue {n2}: non-positive duration")
+        elif duration < MIN_SECONDS:
+            errors.append(f"cue {n2}: only {duration:.2f}s, probably invented by Whisper; "
+                          "compare with the audio and remove it from en.srt")
         elif width("".join(lines)) / duration > MAX_CPS:
             warnings.append(f"cue {n2}: {width(''.join(lines)) / duration:.1f} chars/s")
     return errors, warnings

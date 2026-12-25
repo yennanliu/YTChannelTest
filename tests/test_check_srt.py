@@ -62,6 +62,10 @@ class CheckTest(unittest.TestCase):
         t = "00:00:03,000 --> 00:00:03,000"
         self.assertIn("non-positive", srt.check([("1", t, ["x"])], [("1", t, ["一"])])[0][0])
 
+    def test_tiny_cue_is_rejected(self):
+        t = "00:01:12,740 --> 00:01:12,820"  # seen in a real Whisper run
+        self.assertIn("invented", srt.check([("1", t, ["x"])], [("1", t, ["一"])])[0][0])
+
     def test_ascii_counts_as_half_width(self):
         self.assertEqual(srt.width("NASA黑洞"), 4)
 

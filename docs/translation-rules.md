@@ -10,4 +10,6 @@
 6. 人名第一次出現用中文譯名；機構縮寫（NASA）保留英文。
 7. 數字、單位和專有名詞逐一核對，不自行增加原文沒有的內容。
 8. Whisper 可能聽錯。有官方字幕時先比對，修正 `en.srt` 後再翻。
-9. 翻完執行 `python3 scripts/check_srt.py <id>`，再由人校對一次。
+9. 特別留意片頭、片尾和音樂段落：Whisper 會憑空產生字幕。刪掉假字幕後要重新編號。
+10. 人名和縮寫最容易聽錯（實例：Ferl→Furl、Laurie→Lorre、MICS→MIX），一定要核對。
+11. 翻完執行 `python3 scripts/check_srt.py <id>`，再由人校對一次。

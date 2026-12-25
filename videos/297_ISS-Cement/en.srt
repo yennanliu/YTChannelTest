@@ -1,0 +1,231 @@
+1
+00:00:03,140 --> 00:00:05,360
+Cementing Our Place in Space
+
+2
+00:00:09,120 --> 00:00:11,120
+Presented by Science at NASA
+
+3
+00:00:13,440 --> 00:00:16,760
+As your dog drags you around the block for his morning walk,
+
+4
+00:00:16,980 --> 00:00:20,380
+you're probably not thinking about the wonders of the neighborhood sidewalk.
+
+5
+00:00:20,800 --> 00:00:23,060
+But that concrete is pretty great.
+
+6
+00:00:23,720 --> 00:00:27,180
+Next to water, it's the most widely used material on Earth.
+
+7
+00:00:28,100 --> 00:00:31,940
+In the future, concrete may be equally useful off the planet,
+
+8
+00:00:32,200 --> 00:00:35,020
+when humans construct a permanent base on the moon.
+
+9
+00:00:35,740 --> 00:00:40,440
+They'll need sturdy stuff that can weather bombardments from solar radiation and meteorites.
+
+10
+00:00:40,900 --> 00:00:42,740
+No one wants a crack in their moon base.
+
+11
+00:00:43,480 --> 00:00:48,060
+The key to making out-of-this-world concrete may be to study it out-of-this-world.
+
+12
+00:00:48,740 --> 00:00:54,180
+Two experiments have taken place aboard the International Space Station, or ISS, to do just that.
+
+13
+00:00:55,240 --> 00:00:58,680
+The Microgravity Investigation of Cement Solidification, or MICS,
+
+14
+00:00:59,000 --> 00:01:03,840
+and Multi-Use Variable G Processing Facility, or MVP Cell 05.
+
+15
+00:01:04,440 --> 00:01:08,920
+Researchers from Pennsylvania State University and NASA's Marshall Space Flight Center
+
+16
+00:01:08,920 --> 00:01:10,820
+are analyzing the studies' results.
+
+17
+00:01:11,700 --> 00:01:19,060
+Concrete is a mixture of sand, gravel, and rocks glued together by cement paste made of water and cement powder.
+
+18
+00:01:19,640 --> 00:01:22,120
+And it's not as mundane as it looks.
+
+19
+00:01:22,560 --> 00:01:24,740
+Under the surface, it's quite complex.
+
+20
+00:01:25,100 --> 00:01:28,040
+What goes on there is key to its strength and durability.
+
+21
+00:01:28,520 --> 00:01:34,340
+Yet scientists still don't understand all the details of concrete's chemistry and microscopic structure.
+
+22
+00:01:35,260 --> 00:01:37,660
+Processing methods aren't cast in stone.
+
+23
+00:01:37,660 --> 00:01:39,760
+There's plenty of room for improvement.
+
+24
+00:01:40,880 --> 00:01:44,860
+Aleksandra Radlinska, principal investigator for both experiments, says,
+
+25
+00:01:45,020 --> 00:01:49,600
+Our experiments are focused on the cement paste that holds the concrete mixture together.
+
+26
+00:01:50,220 --> 00:01:55,460
+We want to know what grows inside cement-based concrete when there is no gravity-driven phenomenon,
+
+27
+00:01:55,720 --> 00:01:56,840
+such as sedimentation.
+
+28
+00:01:57,420 --> 00:02:00,000
+It all begins when water is added to the cement.
+
+29
+00:02:00,540 --> 00:02:05,660
+To put it very simply, the cement's molecular structure changes when the cement grains dissolve.
+
+30
+00:02:06,700 --> 00:02:07,920
+Radlinska explains,
+
+31
+00:02:08,160 --> 00:02:10,000
+As the old molecules dissolve,
+
+32
+00:02:10,680 --> 00:02:14,620
+calcium silicate hydrate and calcium hydroxide start to crystallize.
+
+33
+00:02:15,300 --> 00:02:18,800
+Myriads of these tiny crystals form all through the mixture,
+
+34
+00:02:19,300 --> 00:02:23,220
+interlocking with one another and with the other concrete ingredients, such as gravel.
+
+35
+00:02:23,980 --> 00:02:27,980
+The ISS experiments are researching how this all plays out in space.
+
+36
+00:02:28,600 --> 00:02:32,760
+Radlinska says it could change the distribution of the crystalline microstructure
+
+37
+00:02:32,760 --> 00:02:34,900
+and, ultimately, the material properties.
+
+38
+00:02:35,620 --> 00:02:41,380
+The ratio of the water/cement powder is critical to making the concrete components combine effectively
+
+39
+00:02:41,380 --> 00:02:44,760
+and determining the strength and durability of the final concrete.
+
+40
+00:02:45,420 --> 00:02:50,280
+Will this ratio need to be different on the Moon, where gravity is about one-sixth of Earth's?
+
+41
+00:02:50,720 --> 00:02:53,600
+That's the kind of question the experiments will shed light on.
+
+42
+00:02:53,600 --> 00:03:00,120
+For the MICS experiment, astronauts added water to a series of packets containing dry cement powder,
+
+43
+00:03:00,420 --> 00:03:05,820
+then added alcohol to some of the packets to stop the hydration process at specified times.
+
+44
+00:03:06,500 --> 00:03:11,040
+For MVP Cell 05, astronauts also hydrated dry cement,
+
+45
+00:03:11,280 --> 00:03:17,480
+but for this experiment, they used a centrifuge on board the ISS to simulate gravity at a number of strengths,
+
+46
+00:03:17,880 --> 00:03:20,440
+including lunar gravity and Martian gravity.
+
+47
+00:03:20,440 --> 00:03:24,820
+For both experiments, the samples were returned to Earth for analysis.
+
+48
+00:03:25,600 --> 00:03:29,000
+We're already seeing and documenting unexpected results,
+
+49
+00:03:29,280 --> 00:03:33,780
+says Marshall's Richard Grugel, co-principal investigator for MVP Cell 05.
+
+50
+00:03:34,500 --> 00:03:35,620
+Radlinska adds,
+
+51
+00:03:35,620 --> 00:03:40,020
+What we find could lead to improvements in concrete both in space and on Earth.
+
+52
+00:03:40,440 --> 00:03:43,240
+Since cement is used extensively around the world,
+
+53
+00:03:43,520 --> 00:03:46,500
+even a small improvement could have a tremendous impact.
+
+54
+00:03:47,040 --> 00:03:51,160
+We might even end up with better sidewalks for walking our dogs.
+
+55
+00:03:52,020 --> 00:03:54,340
+For more from the International Space Station,
+
+56
+00:03:54,500 --> 00:03:57,000
+go to www.nasa.gov
+
+57
+00:03:57,000 --> 00:03:58,900
+slash iss-science.
+
+58
+00:03:58,900 --> 00:04:05,080
+For information about other weighty matters, visit science.nasa.gov.

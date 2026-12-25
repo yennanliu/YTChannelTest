@@ -62,7 +62,11 @@ def main():
         # 4. Check
         expect("OK" in run(sys.executable, scripts / "check_srt.py", ID), "subtitle check did not pass")
 
-        # 5. Upload, dry run only
+        # 5. Burn the subtitles into the picture
+        run("uv", "run", "--script", scripts / "burn_subtitles.py", ID)
+        expect((d / "zh-TW.mp4").stat().st_size > 100_000, "burned video is missing or tiny")
+
+        # 6. Upload, dry run only
         shutil.copy(ROOT / "videos" / ID / "upload.json", d)
         out = run("uv", "run", "--script", scripts / "upload_youtube.py", ID, "--dry-run")
         expect('"privacyStatus": "private"' in out and "nothing was sent" in out, "unexpected dry run output")

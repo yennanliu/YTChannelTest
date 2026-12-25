@@ -19,9 +19,15 @@ scripts/transcribe.sh 301_BlackHoles
 # 4. 檢查時間軸、段數與行長
 python3 scripts/check_srt.py 301_BlackHoles
 ```
-之後由人校對，再上傳到 YouTube（一律設為私人）：
+在本機看結果：
 ```bash
-# 5. 先預覽會送出的內容，再正式上傳影片和繁中字幕
+# 5. 把繁中字幕燒進畫面，產生 videos/<id>/zh-TW.mp4
+uv run scripts/burn_subtitles.py 301_BlackHoles
+open videos/301_BlackHoles/zh-TW.mp4
+```
+校對後再上傳到 YouTube（一律設為私人，上傳的是原影片加上可開關的字幕，不是燒好的版本）：
+```bash
+# 6. 先預覽會送出的內容，再正式上傳影片和繁中字幕
 uv run scripts/upload_youtube.py 301_BlackHoles --dry-run
 uv run scripts/upload_youtube.py 301_BlackHoles
 ```
@@ -42,6 +48,9 @@ python3 tests/e2e.py  # 端對端測試：真的下載 NASA 影片並執行 Whis
 | ID | 標題 | 狀態 |
 |---|---|---|
 | [`301_BlackHoles`](videos/301_BlackHoles) | [NASA ScienceCasts: Shedding Light on Black Holes](https://images.nasa.gov/details/301_BlackHoles) | 已翻譯（Claude Opus 5.6），待人工校對 |
+| [`248_SpaceGardening`](videos/248_SpaceGardening) | [ScienceCasts: Space Gardening](https://images.nasa.gov/details/248_SpaceGardening) | 已翻譯（Claude Opus 5.6），待人工校對 |
+| [`297_ISS-Cement`](videos/297_ISS-Cement) | [NASA ScienceCasts: Cementing Our Place in Space](https://images.nasa.gov/details/297_ISS-Cement) | 已翻譯（Claude Opus 5.6），待人工校對 |
+| [`317_VisionChangesInSpace`](videos/317_VisionChangesInSpace) | [NASA ScienceCasts: Vision Changes in Space](https://images.nasa.gov/details/317_VisionChangesInSpace) | 已翻譯（Claude Opus 5.6），待人工校對 |
 
 ## 使用素材前
 - 只用自己的、已取得授權的、CC BY 或公眾領域的影片。

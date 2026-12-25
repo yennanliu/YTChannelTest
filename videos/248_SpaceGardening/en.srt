@@ -1,0 +1,192 @@
+1
+00:00:03,080 --> 00:00:04,540
+Space Gardening
+
+2
+00:00:09,000 --> 00:00:11,460
+Presented by Science at NASA
+
+3
+00:00:13,580 --> 00:00:17,580
+Roman statesman Marcus Tullius Cicero said,
+
+4
+00:00:17,760 --> 00:00:22,240
+If you have a garden and a library, you have everything you need.
+
+5
+00:00:22,740 --> 00:00:25,960
+Humans attempting someday to make Mars their home
+
+6
+00:00:25,960 --> 00:00:30,220
+may well share the sentiments expressed by the orator from ancient Rome.
+
+7
+00:00:30,620 --> 00:00:34,760
+As for the library, books can now be stored digitally.
+
+8
+00:00:35,080 --> 00:00:38,160
+But how does your garden grow in space?
+
+9
+00:00:38,780 --> 00:00:45,660
+To find out, scientists have been studying plant growth on the International Space Station, or ISS.
+
+10
+00:00:46,260 --> 00:00:51,880
+The results could help boost the productivity of both extraterrestrial and earthly gardens.
+
+11
+00:00:52,720 --> 00:00:59,760
+Recently, the ISS has been home to some impressive harvests, yielding tasty snacks for crew members.
+
+12
+00:01:00,200 --> 00:01:06,380
+However, scientists aren't through trying to unlock the secrets of how plants grow away from home.
+
+13
+00:01:07,060 --> 00:01:12,500
+Future space outpost dwellers will need to grow plants for food and for recycling air and water,
+
+14
+00:01:12,780 --> 00:01:15,900
+says Anna-Lisa Paul of the University of Florida.
+
+15
+00:01:15,900 --> 00:01:20,060
+So we're studying how plants adapt to the spaceflight environment.
+
+16
+00:01:20,650 --> 00:01:27,700
+Our findings will also help us understand how plants might respond to new and challenging environments here on Earth.
+
+17
+00:01:28,240 --> 00:01:33,760
+Paul and her colleague Robert Ferl have been growing plants in space since 1999,
+
+18
+00:01:33,760 --> 00:01:38,000
+when they launched their first experiment on Space Shuttle Columbia.
+
+19
+00:01:38,000 --> 00:01:41,000
+Several space station experiments followed.
+
+20
+00:01:41,520 --> 00:01:49,200
+One of their most compelling discoveries was that certain root growth strategies assumed to require gravity really don't.
+
+21
+00:01:49,540 --> 00:01:54,460
+Plant roots seek water and nutrients by growing away from where they're planted.
+
+22
+00:01:54,900 --> 00:02:00,240
+To determine which direction to grow, terrestrial plants use gravity as a cue.
+
+23
+00:02:00,500 --> 00:02:03,720
+And they use touch to maneuver around obstacles.
+
+24
+00:02:03,720 --> 00:02:10,880
+In the late 1800s, Charles Darwin demonstrated that plants growing along a tilted surface
+
+25
+00:02:10,880 --> 00:02:17,320
+don't send their roots directly away from the seed, but instead send them to the right or left.
+
+26
+00:02:17,540 --> 00:02:22,060
+He hypothesized that this growth pattern, called skewing,
+
+27
+00:02:22,280 --> 00:02:27,560
+was caused by a combination of the roots touching their way across the slanted surface
+
+28
+00:02:27,560 --> 00:02:30,660
+and gravity pulling straight down on them.
+
+29
+00:02:30,660 --> 00:02:35,460
+In an experiment in 2010, Paul and Ferl discovered, however,
+
+30
+00:02:35,840 --> 00:02:42,040
+that roots of plants growing in microgravity on the station skewed like their earthly counterparts.
+
+31
+00:02:42,640 --> 00:02:47,220
+The ISS showed us something we never would have known otherwise, notes Paul.
+
+32
+00:02:47,680 --> 00:02:50,780
+Gravity isn't essential in root orientation.
+
+33
+00:02:51,580 --> 00:02:56,340
+Good news! That's one less impediment to growing plants in space.
+
+34
+00:02:56,340 --> 00:03:01,620
+Plants will efficiently seek the nutrients they need without gravity as a cue.
+
+35
+00:03:02,200 --> 00:03:06,060
+The experiment also studied the patterns of genetic expression.
+
+36
+00:03:06,580 --> 00:03:14,400
+Space plants changed the way they expressed their genes in order to produce specific proteins helpful in zero gravity.
+
+37
+00:03:14,400 --> 00:03:19,900
+Paul explains, when living organisms are faced with environmental change,
+
+38
+00:03:20,160 --> 00:03:24,560
+their response almost always involves a change in genetic expression.
+
+39
+00:03:24,920 --> 00:03:28,160
+To cope, they switch on and off certain genes.
+
+40
+00:03:28,900 --> 00:03:30,920
+Plants are pros at this.
+
+41
+00:03:30,920 --> 00:03:36,760
+Paul says, plants' cell walls undergo a kind of remodeling in space.
+
+42
+00:03:37,000 --> 00:03:43,540
+The genes associated with a cell wall are often in the opposite switch positions than they're in on Earth.
+
+43
+00:03:43,860 --> 00:03:50,140
+The researchers aren't yet sure what purpose this serves, but they intend to find out with additional experiments.
+
+44
+00:03:50,900 --> 00:03:53,080
+Paul and Ferl aren't alone.
+
+45
+00:03:53,500 --> 00:04:02,980
+Many other scientists have also been studying plant growth on the space station to unlock the secrets of successfully growing plants in this novel environment.
+
+46
+00:04:03,440 --> 00:04:10,820
+At the heart of all the research is the quest to provide humans with everything they need, wherever they may be.
+
+47
+00:04:11,540 --> 00:04:18,040
+For more about gardening in space, visit www.nasa.gov slash station.
+
+48
+00:04:18,400 --> 00:04:26,040
+For more on the growth of science both on and off our home planet, visit science.nasa.gov.
+

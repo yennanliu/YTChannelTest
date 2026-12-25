@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>字幕工作台</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light dark;
+  --bg: light-dark(#f4f5f7, #14171c); --panel: light-dark(#fff, #1c2027); --line: light-dark(#d9dde3, #323843);
+  --text: light-dark(#1b2330, #e6e9ee); --muted: light-dark(#5c6675, #9aa4b3); --accent: light-dark(#0b5cad, #7db7f5);
+  --on-accent: light-dark(#fff, #0d1a29); --ok: light-dark(#1a7340, #6fce94); --bad: light-dark(#b3261e, #ff9a91);
+  --warn: light-dark(#8a5300, #f0b860); }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, "PingFang TC", "Noto Sans TC", sans-serif; background: var(--bg); color: var(--text); }
+h1 { font-size: 17px; margin: 0; } h2 { font-size: 20px; margin: 0; line-height: 1.3; text-wrap: balance; } h3 { font-size: 15px; margin: 0; }
+button, input, textarea { font: inherit; color: inherit; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: 6px 12px; }
+button { cursor: pointer; white-space: nowrap; } button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+a { color: var(--accent); } .muted { color: var(--muted); font-size: 13px; }
+.app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+aside { border-right: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 20px; background: var(--panel); }
+main { padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+form { display: flex; gap: 6px; margin-top: 8px; } form input { flex: 1; min-width: 0; }
+.list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
+#found { max-height: 45vh; overflow: auto; }
+.item { text-align: left; white-space: normal; border-color: transparent; padding: 8px 10px; width: 100%; }
+.item[aria-current=true] { background: var(--bg); border-color: var(--line); }
+.item b { display: block; font-weight: 600; line-height: 1.35; }
+.steps, .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.done::before { content: "✓ "; color: var(--ok); } .stale::before { content: "↻ "; color: var(--warn); }
+.work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.player { position: sticky; top: 16px; } video { width: 100%; border-radius: 6px; background: #000; display: block; aspect-ratio: 16/9; }
+.cues { max-height: 52vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); margin-top: 8px; }
+.cue { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; padding: 10px; border-bottom: 1px solid var(--line); }
+.cue.now { background: color-mix(in srgb, var(--accent) 12%, transparent); } .cue.bad { box-shadow: inset 3px 0 var(--bad); }
+.cue button { padding: 2px 6px; font-size: 13px; font-variant-numeric: tabular-nums; align-self: start; }
+.cue textarea { width: 100%; resize: vertical; min-height: 58px; padding: 5px 8px; }
+.job { border-top: 1px solid var(--line); padding: 8px 0; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.st-done { color: var(--ok); } .st-failed { color: var(--bad); } .st-running { color: var(--accent); font-weight: 600; }
+pre { grid-column: 1/-1; margin: 0; padding: 10px; background: var(--bg); border-radius: 6px; max-height: 280px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#msg { min-height: 0; } #msg:not(:empty) { padding: 8px 12px; border-radius: 6px; border: 1px solid currentColor; white-space: pre-line; }
+#msg.bad { color: var(--bad); } #msg.ok { color: var(--ok); } #msg.warn { color: var(--warn); }
+[hidden] { display: none !important; }
+@media (max-width: 960px) { .app, .work { grid-template-columns: minmax(0, 1fr); } aside { border-right: 0; border-bottom: 1px solid var(--line); } .player { position: static; } }
+</style>
+<div class="app">
+<aside>
+  <h1>字幕工作台</h1>
+  <section><h3>影片</h3><div class="list" id="videos"></div></section>
+  <section><h3>新增 NASA 影片</h3>
+    <form id="search"><input name="q" aria-label="搜尋 NASA 影片" placeholder="英文關鍵字，例如 ScienceCasts" required><button>搜尋</button></form>
+    <div class="list" id="found"></div></section>
+</aside>
+<main>
+  <div id="msg" role="status"></div>
+  <p id="none" class="muted">從左邊選一支影片，或搜尋 NASA 影片來新增。</p>
+  <div id="detail" hidden style="display:contents">
+    <div><h2 id="title"></h2><div class="muted" id="sub"></div></div>
+    <div class="steps" id="steps"></div>
+    <div class="work">
+      <div class="player"><video id="video" controls preload="metadata"></video>
+        <p class="muted" id="note"></p></div>
+      <section><div class="row"><h3 style="flex:1">校對字幕</h3><span class="muted" id="dirty"></span><button id="save" class="main" disabled>儲存字幕</button></div>
+        <div class="cues" id="cues"></div></section>
+    </div>
+  </div>
+  <section><h3>工作</h3><div id="jobs"></div></section>
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const STEP = { fetch: "下載", transcribe: "轉錄", translate: "翻譯", check: "檢查", burn: "燒字幕", upload: "上傳" };
+const STATUS = { queued: "排隊中", running: "執行中", done: "完成", failed: "失敗", cancelled: "已取消" };
+const u = encodeURIComponent;
+let state = { videos: [], jobs: [] }, current = null, dirty = false, openLog = null, seen = {}, cues = [], shown = "";
+
+async function api(path, body) {
+  const r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "X-Subtitle-UI": "1" }, body: JSON.stringify(body) });
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+function say(text, kind = "bad") { $("msg").textContent = text; $("msg").className = kind; }
+const guard = f => async (...a) => { try { await f(...a); } catch (e) { say(e.message === "Failed to fetch" ? "連不到程式，請確認 scripts/ui.py 還在執行。" : e.message); } };
+const video = () => state.videos.find(v => v.id === current);
+const busy = id => state.jobs.some(j => j.video === id && ["queued", "running"].includes(j.status));
+const leave = () => !dirty || confirm("字幕有未儲存的修改，要放棄嗎？");
+
+const run = guard(async (id, steps, replace = false) => {
+  const { n } = await api("jobs", { video: id, steps, replace });
+  openLog = n; say(""); await refresh();
+});
+
+function start(step) {
+  const v = video();
+  if (["transcribe", "translate"].includes(step)) {
+    if (!leave()) return;
+    if (v[step] && !confirm(step === "transcribe" ? "重新轉錄會覆寫英文字幕，中文字幕也要重新翻譯。要繼續嗎？" : "重新翻譯會覆寫目前的中文字幕，包括你的校對。要繼續嗎？")) return;
+  } else if (dirty) return say("請先儲存字幕。");
+  if (step === "upload" && !confirm(`要以「私人」上傳到你授權的 YouTube 頻道嗎？\n\n標題：${v.upload_title}\n\n請確認已經校對過字幕。`)) return;
+  run(current, [step], true);
+}
+
+function drawVideos() {
+  $("videos").replaceChildren(...state.videos.map(v => {
+    const s = busy(v.id) ? "處理中" : v.youtube ? "已上傳" : v.stale ? "字幕已改，需重燒" : v.burn ? "可以觀看" : v.translate ? "待燒字幕" : v.transcribe ? "待翻譯" : v.fetch ? "待轉錄" : "影片未下載";
+    const b = el("button", { className: "item", onclick: () => select(v.id) }, el("b", { textContent: v.title }), el("span", { className: "muted", textContent: s }));
+    b.setAttribute("aria-current", v.id === current); return b;
+  }));
+  if (!state.videos.length) $("videos").append(el("p", { className: "muted", textContent: "還沒有影片，先在下面搜尋。" }));
+}
+
+function drawDetail() {
+  const v = video(); $("detail").hidden = !v; $("none").hidden = !!v; if (!v) return;
+  $("title").textContent = v.title;
+  $("sub").replaceChildren(v.id, ...(v.page ? [" · ", el("a", { href: v.page, target: "_blank", rel: "noreferrer", textContent: "NASA 原片" })] : []),
+    ...(v.youtube ? [" · ", el("a", { href: `https://studio.youtube.com/video/${u(v.youtube)}/edit`, target: "_blank", rel: "noreferrer", textContent: "YouTube 工作室" })] : []));
+  const off = busy(v.id), need = { fetch: true, transcribe: v.fetch, translate: v.transcribe, burn: v.fetch && v.translate, upload: v.fetch && v.translate && v.upload_title };
+  const todo = ["fetch", "transcribe", "translate"].filter(s => !v[s]);
+  if (todo.length || !v.burn || v.stale) todo.push("check", "burn");
+  $("steps").replaceChildren(
+    el("button", { className: "main", textContent: todo.length ? "執行剩下的步驟" : "步驟都完成了", disabled: off || !todo.length, onclick: () => dirty ? say("請先儲存字幕。") : run(v.id, todo, true) }),
+    ...["fetch", "transcribe", "translate", "burn", "upload"].map(s => el("button", {
+      textContent: STEP[s], disabled: off || !need[s], onclick: () => start(s),
+      className: s === "upload" ? (v.youtube ? "done" : "") : s === "burn" && v.stale ? "stale" : v[s] ? "done" : "" })));
+  $("save").disabled = !dirty || off; $("dirty").textContent = dirty ? "有未儲存的修改" : "";
+  $("note").textContent = v.fetch ? "播放的是原片加上目前的字幕，儲存後立刻更新，不必重燒。" : "影片不在這台電腦上，請先按「下載」。";
+}
+
+function drawJobs() {
+  $("jobs").replaceChildren(...state.jobs.map(j => {
+    const t = j.started ? Math.round((j.ended || Date.now() / 1000) - j.started) : 0;
+    const row = el("div", { className: "job" }, el("span", { className: "st-" + j.status, textContent: STATUS[j.status] }),
+      el("div", {}, j.video, el("div", { className: "muted", textContent: j.steps.map(s => STEP[s]).join(" → ") + (j.status === "running" && j.step ? `，正在${STEP[j.step]}` : "") + (t ? `，${Math.floor(t / 60)} 分 ${t % 60} 秒` : "") })),
+      el("div", { className: "row" }, ...(["queued", "running"].includes(j.status) ? [el("button", { textContent: "取消", onclick: guard(async () => { await api(`jobs/${j.n}/cancel`, {}); await refresh(); }) })] : []),
+        el("button", { textContent: openLog === j.n ? "收起紀錄" : "看紀錄", onclick: () => { openLog = openLog === j.n ? null : j.n; shown = ""; drawJobs(); drawLog(); } })));
+    if (openLog === j.n) row.append(el("pre", { id: "log", textContent: shown }));
+    return row;
+  }));
+  if (!state.jobs.length) $("jobs").append(el("p", { className: "muted", textContent: "目前沒有工作。" }));
+}
+async function drawLog() {
+  if (!openLog) return; const n = openLog, { log } = await api("jobs/" + n), pre = $("log"); if (!pre || n !== openLog) return;
+  if (log !== shown || !pre.textContent) { shown = log; pre.textContent = log; pre.scrollTop = pre.scrollHeight; }
+}
+
+const secs = t => { const [h, m, s] = t.replace(",", ".").split(":"); return h * 3600 + m * 60 + +s; };
+function mark(errors) {
+  const bad = new Set(errors.map(e => (e.match(/^cue (\d+)/) || [])[1]));
+  cues.forEach(c => c.row.classList.toggle("bad", bad.has(c.n)));
+}
+async function loadCues() {
+  const id = current, data = await api("cues/" + u(id)); if (id !== current) return;
+  cues = data.cues.map(c => {
+    const [a, b] = c.time.split(" --> "), start = secs(a), end = secs(b);
+    const box = el("textarea", { value: c.zh, rows: 2, oninput: () => { dirty = true; drawDetail(); } }); box.setAttribute("aria-label", `第 ${c.n} 段中文字幕`);
+    const go = el("button", { textContent: a.slice(3, 8), title: "跳到這裡播放", onclick: () => { $("video").currentTime = start + .01; $("video").play(); } });
+    return { n: c.n, start, end, box, row: el("div", { className: "cue" }, go, el("div", {}, el("div", { className: "muted", textContent: c.en }), box)) };
+  });
+  $("cues").replaceChildren(...(cues.length ? cues.map(c => c.row) : [el("p", { className: "muted", style: "padding:0 12px", textContent: "轉錄完成後，字幕會出現在這裡。" })]));
+  dirty = false; mark(data.errors); if (data.errors.length) say("字幕需要修正：\n" + data.errors.join("\n")); drawDetail();
+}
+function loadTrack() {
+  $("video").replaceChildren(el("track", { kind: "subtitles", srclang: "zh-TW", label: "繁體中文", src: `/vtt/${u(current)}?${Date.now()}`, default: true }));
+  for (const t of $("video").textTracks) t.mode = "showing";
+}
+function loadVideo() { const v = video(); if (v?.fetch) { $("video").src = `/media/${u(v.id)}/video.mp4`; loadTrack(); } else { $("video").removeAttribute("src"); $("video").load(); } }
+const select = guard(async id => {
+  if (id === current || !leave()) return;
+  current = id; dirty = false; say(""); location.hash = u(id); drawVideos(); drawDetail(); loadVideo(); await loadCues();
+});
+$("video").ontimeupdate = () => { const t = $("video").currentTime;
+  for (const c of cues) { const on = t >= c.start && t < c.end; if (on && !c.row.classList.contains("now") && !$("cues").contains(document.activeElement)) $("cues").scrollTop = c.row.offsetTop - $("cues").offsetTop - 80; c.row.classList.toggle("now", on); } };
+$("save").onclick = guard(async () => {
+  const id = current, texts = cues.map(c => c.box.value), r = await api("cues/" + u(id), { texts }); if (id !== current) return; mark(r.errors);
+  if (!r.saved) return say("還沒儲存，請先修正：\n" + r.errors.join("\n"));
+  dirty = cues.some((c, i) => c.box.value !== texts[i]); loadTrack(); await refresh();
+  say("已儲存。要更新燒好的影片，請按「燒字幕」。" + (r.warnings.length ? "\n可能太快、來不及讀：\n" + r.warnings.join("\n") : ""), r.warnings.length ? "warn" : "ok");
+});
+$("search").onsubmit = guard(async e => {
+  e.preventDefault(); $("found").replaceChildren(el("p", { className: "muted", textContent: "搜尋中…" }));
+  let list; try { list = await api("search?q=" + u(e.target.q.value)); } catch (x) { $("found").replaceChildren(); throw x; }
+  $("found").replaceChildren(...list.map(x => el("button", { className: "item", title: x.description, onclick: () => {
+    if (state.videos.some(v => v.id === x.id)) return select(x.id);
+    if (confirm(`新增「${x.title}」並執行下載、轉錄、翻譯、檢查和燒字幕？`)) run(x.id, ["fetch", "transcribe", "translate", "check", "burn"]);
+  } }, el("b", { textContent: x.title }), el("span", { className: "muted", textContent: `${x.date} · ${x.id}` }))));
+  if (!list.length) $("found").append(el("p", { className: "muted", textContent: "找不到影片，換個英文關鍵字試試。" }));
+});
+async function refresh() {
+  const old = video(), next = await api("state");
+  const changed = JSON.stringify(next) !== JSON.stringify(state); state = next;
+  if (changed) { drawVideos(); drawDetail(); }
+  if (changed || state.jobs.some(j => j.status === "running")) drawJobs();
+  for (const j of state.jobs) {  // reload the open video when its job ends
+    const was = seen[j.n]; seen[j.n] = j.status;
+    if (was && was !== j.status && !["queued", "running"].includes(j.status) && j.video === current) {
+      if (!old?.fetch && video()?.fetch) loadVideo(); else if (video()?.fetch) loadTrack();
+      if (!dirty) await loadCues();
+      if (j.status === "failed") { say(`「${STEP[j.step]}」失敗，請看下方紀錄。`); openLog = j.n; drawJobs(); }
+    }
+  }
+  await drawLog();
+}
+let offline = false;
+async function tick() { try { await refresh(); if (offline) { offline = false; say(""); } } catch (e) { offline = true; say("連不到程式，請確認 scripts/ui.py 還在執行。"); } setTimeout(tick, 1500); }
+addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+drawJobs();
+tick().then(() => { const id = decodeURIComponent(location.hash.slice(1)), v = state.videos.find(x => x.id === id) || state.videos[0]; if (v) select(v.id); });
+</script>
+</html>

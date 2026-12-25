@@ -1,5 +1,6 @@
 import http.client
 import json
+import os
 import sys
 import tempfile
 import threading
@@ -95,6 +96,27 @@ class UiTest(unittest.TestCase):
             self.assertEqual(calls[-1][:2], ["open", "-t"])
             with self.assertRaises(self.ui.Refused):
                 self.ui.open_path(self.dir / "video.mp4")
+
+    def test_thumbnail_is_made_once_and_again_for_a_new_video(self):
+        calls = []
+
+        def run(cmd, **kwargs):
+            calls.append(cmd)
+            Path(cmd[-1]).write_bytes(b"jpeg %d" % len(calls))
+            return mock.Mock(returncode=0)
+
+        with mock.patch.object(self.ui.subprocess, "run", run), mock.patch.object(self.ui, "video_seconds", lambda *a: 100):
+            for _ in range(2):
+                self.assertEqual(self.get("/thumb/My%20Clip"), (200, b"jpeg 1"))
+            self.assertIn("20.00", calls[0])
+            os.utime(self.dir / "thumb.jpg", (1, 1))
+            self.assertEqual(self.get("/thumb/My%20Clip")[1], b"jpeg 2")
+        self.assertEqual([f.name for f in self.dir.glob("thumb*")], ["thumb.jpg"])
+
+    def test_no_thumbnail_without_a_readable_video(self):
+        self.assertEqual(self.get("/thumb/My%20Clip")[0], 404)  # the test video is not a real one
+        self.assertEqual(self.get("/thumb/..")[0], 404)
+        self.assertEqual(list(self.dir.glob("thumb*")), [])
 
     def test_files_are_listed_with_folder(self):
         v = json.loads(self.get("/api/state")[1])["videos"][0]

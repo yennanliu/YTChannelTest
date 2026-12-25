@@ -49,6 +49,7 @@ form { display: flex; gap: 6px; margin-top: 8px; } form input { flex: 1; min-wid
 .job { border-top: 1px solid var(--line); padding: 8px 0; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
 .st-done { color: var(--ok); } .st-failed { color: var(--bad); } .st-running { color: var(--accent); font-weight: 600; }
 pre { grid-column: 1/-1; margin: 0; padding: 10px; background: var(--bg); border-radius: 6px; max-height: 280px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#outdated { padding: 8px 12px; border-radius: 6px; border: 1px solid; color: var(--warn); }
 #msg { min-height: 0; } #msg:not(:empty) { padding: 8px 12px; border-radius: 6px; border: 1px solid currentColor; white-space: pre-line; }
 #msg.bad { color: var(--bad); } #msg.ok { color: var(--ok); } #msg.warn { color: var(--warn); }
 [hidden] { display: none !important; }
@@ -74,6 +75,7 @@ pre { grid-column: 1/-1; margin: 0; padding: 10px; background: var(--bg); border
 </aside>
 <main>
   <div class="theme" role="group" aria-label="介面顏色"><button data-set="light">淺色</button><button data-set="dark">深色</button></div>
+  <div id="outdated" hidden>程式已更新。請在終端機按 Ctrl+C，重新執行 <code>uv run scripts/ui.py</code>，再重新整理這一頁。</div>
   <div id="msg" role="status"></div>
   <p id="none" class="muted">從左邊選一支影片，或搜尋 NASA 影片來新增。</p>
   <div id="detail" hidden style="display:contents">
@@ -224,6 +226,7 @@ $("search").onsubmit = guard(async e => {
 async function refresh() {
   const next = await api("state");
   const changed = JSON.stringify(next) !== JSON.stringify(state); state = next;
+  $("outdated").hidden = !state.outdated;
   if (changed) { drawVideos(); drawDetail(); }
   if (video()?.fetch && !$("video").hasAttribute("src")) loadVideo();  // it has just been downloaded
   if (changed || state.jobs.some(j => j.status === "running")) drawJobs();

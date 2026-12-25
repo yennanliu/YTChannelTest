@@ -41,6 +41,15 @@ STEPS = {
     "burn": lambda v, r: [*UV, "scripts/burn_subtitles.py", v],
     "upload": lambda v, r: [*UV, "scripts/upload_youtube.py", v, "--yes"],
 }
+
+
+def code_version():
+    return {p.name: p.stat().st_mtime_ns for p in SCRIPTS.glob("*") if p.suffix in (".py", ".html")}
+
+
+# The page and the running server must match, so both are fixed at startup.
+PAGE = (SCRIPTS / "ui.html").read_bytes()
+STARTED_WITH = code_version()
 MAX_LOG = 200_000
 MAX_FILE = 8 * 1024 ** 3
 ACTIVE = ("queued", "running")
@@ -305,9 +314,10 @@ class Handler(BaseHTTPRequestHandler):
     def get(self, path, query):
         match path:
             case [""]:
-                self.send(200, (SCRIPTS / "ui.html").read_bytes(), "text/html; charset=utf-8")
+                self.send(200, PAGE, "text/html; charset=utf-8")
             case ["api", "state"]:
-                self.send(200, {"videos": list_videos(), "jobs": self.jobs.summary()})
+                self.send(200, {"videos": list_videos(), "jobs": self.jobs.summary(),
+                                "outdated": code_version() != STARTED_WITH})
             case ["api", "search"]:
                 self.send(200, search(query.get("q", "")))
             case ["api", "cues", v]:

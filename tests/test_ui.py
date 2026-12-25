@@ -24,9 +24,10 @@ class UiTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.ui = load("ui")
         self.ui.ROOT = Path(tmp.name)
+        self.ui.import_video.ROOT = self.ui.ROOT
         self.dir = self.ui.ROOT / "videos" / "My Clip"
         self.dir.mkdir(parents=True)
-        (self.dir / "en.srt").write_text(EN)
+        (self.dir / "source.srt").write_text(EN)
         (self.dir / "zh-TW.srt").write_text(ZH)
         (self.dir / "video.mp4").write_bytes(b"0123456789")
         (self.ui.ROOT / "secret.txt").write_text("secret")
@@ -68,7 +69,7 @@ class UiTest(unittest.TestCase):
         self.assertEqual((v["id"], v["fetch"], v["translate"], v["burn"]), ("My Clip", True, True, False))
 
     def test_redone_transcript_means_translation_is_outdated(self):
-        (self.dir / "en.srt").write_text(f"1\n{T1}\none\n")
+        (self.dir / "source.srt").write_text(f"1\n{T1}\none\n")
         self.assertFalse(json.loads(self.get("/api/state")[1])["videos"][0]["translate"])
 
     def test_job_runs_and_logs(self):
@@ -117,9 +118,34 @@ class UiTest(unittest.TestCase):
 
     def test_files_outside_the_video_folder_are_not_served(self):
         for path in ("/media/..%2f..%2fsecret.txt/video.mp4", "/media/My%20Clip/..%2f..%2fsecret.txt",
-                     "/media/My%20Clip/en.srt", "/secret.txt"):
+                     "/media/My%20Clip/source.srt", "/secret.txt"):
             with self.subTest(path):
                 self.assertEqual(self.get(path)[0], 404)
+
+    def upload(self, query, body=b"", headers=UI):
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        self.addCleanup(c.close)
+        c.request("POST", "/api/import?" + query, body, headers)
+        r = c.getresponse()
+        return r.status, json.loads(r.read())
+
+    def test_importing_a_file(self):
+        status, r = self.upload("rights=personal&lang=ja&name=My%20talk.MOV", b"movie")
+        self.assertEqual(status, 200)
+        d = self.ui.ROOT / "videos" / r["id"]
+        self.assertEqual((d / "original.mov").read_bytes(), b"movie")
+        source = json.loads((d / "source.json").read_text())
+        self.assertEqual((source["title"], source["rights"], source["language"]), ("My talk", "personal", "ja"))
+        v = next(v for v in json.loads(self.get("/api/state")[1])["videos"] if v["id"] == r["id"])
+        self.assertFalse(v["may_upload"])
+
+    def test_bad_imports_leave_nothing_behind(self):
+        for query, body in (("lang=ja&name=a.mp4", b"x"), ("rights=own&name=a.exe", b"x"), ("rights=own", b""),
+                            ("rights=own&url=https://evil.example/watch?v=Dt92cs6Swks", b"")):
+            with self.subTest(query):
+                self.assertEqual(self.upload(query, body)[0], 400)
+        self.assertEqual(self.upload("rights=own&name=a.mp4", b"x", {})[0], 403)
+        self.assertEqual([p.name for p in (self.ui.ROOT / "videos").iterdir()], ["My Clip"])
 
     def test_video_ranges(self):
         path = "/media/My%20Clip/video.mp4"

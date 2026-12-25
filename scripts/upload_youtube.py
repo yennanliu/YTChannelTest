@@ -23,6 +23,11 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
 CAPTION_LANG = "zh-TW"
 
 
+def may_upload(source):
+    """Imports need a stated right to republish. NASA footage carries its credit."""
+    return source.get("credit") == "NASA" or source.get("rights") in ("own", "permission", "cc-by", "public-domain")
+
+
 def video_body(meta):
     title, description = meta["title"], meta["description"]
     if not title.strip() or len(title) > 100:
@@ -111,6 +116,9 @@ def main():
     for f in (video, srt, d / "upload.json"):
         if not f.is_file():
             sys.exit(f"missing {f}")
+    source = d / "source.json"
+    if not source.is_file() or not may_upload(json.loads(source.read_text(encoding="utf-8"))):
+        sys.exit("這支影片沒有可以重新上傳的授權依據，不能上傳")
     body = video_body(json.loads((d / "upload.json").read_text(encoding="utf-8")))
     if a.dry_run:
         print(json.dumps(body, ensure_ascii=False, indent=2))

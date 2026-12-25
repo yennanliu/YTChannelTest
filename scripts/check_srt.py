@@ -55,7 +55,7 @@ def check(src, dst):
             errors.append(f"cue {n2}: non-positive duration")
         elif duration < MIN_SECONDS:
             errors.append(f"cue {n2}: only {duration:.2f}s, probably invented by Whisper; "
-                          "compare with the audio and remove it from en.srt")
+                          "compare with the audio and remove it from source.srt")
         elif width("".join(lines)) / duration > MAX_CPS:
             warnings.append(f"cue {n2}: {width(''.join(lines)) / duration:.1f} chars/s")
     return errors, warnings
@@ -65,7 +65,7 @@ def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     d = Path(__file__).resolve().parent.parent / "videos" / sys.argv[1]
-    src, dst = parse(d / "en.srt"), parse(d / "zh-TW.srt")
+    src, dst = parse(d / "source.srt"), parse(d / "zh-TW.srt")
     errors, warnings = check(src, dst)
     for w in warnings:
         print("warning:", w)

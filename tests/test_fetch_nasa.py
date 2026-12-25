@@ -40,7 +40,7 @@ class FetchTest(unittest.TestCase):
     def test_saves_video_captions_and_source(self):
         self.run_main("My Clip")
         self.assertEqual(sorted(p.name for p in self.out.iterdir()),
-                         ["en.official.srt", "source.json", "video.mp4"])
+                         ["source.json", "source.official.srt", "video.mp4"])
         source = json.loads((self.out / "source.json").read_text())
         self.assertEqual((source["credit"], source["page"]),
                          ("NASA", "https://images.nasa.gov/details/My%20Clip"))
@@ -51,7 +51,7 @@ class FetchTest(unittest.TestCase):
 
     def test_captions_are_optional(self):
         self.run_main("My Clip", assets=ASSETS[:1])
-        self.assertFalse((self.out / "en.official.srt").exists())
+        self.assertFalse((self.out / "source.official.srt").exists())
 
     def test_unknown_id_and_missing_size_fail(self):
         with self.assertRaises(SystemExit):

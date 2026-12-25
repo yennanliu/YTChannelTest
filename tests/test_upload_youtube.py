@@ -65,6 +65,7 @@ class UploadTest(unittest.TestCase):
         (self.dir / "video.mp4").write_bytes(b"0" * 100)
         (self.dir / "zh-TW.srt").write_text("1\n")
         (self.dir / "upload.json").write_text(json.dumps(META))
+        (self.dir / "source.json").write_text('{"rights": "own"}')
         self.record = self.dir / "youtube.json"
 
     def run_main(self, responses, answer="y", args=()):
@@ -112,6 +113,13 @@ class UploadTest(unittest.TestCase):
     def test_auto_generated_captions_do_not_block_ours(self):
         self.record.write_text('{"video_id": "VID1"}')
         self.assertEqual(len(self.run_main([captions("asr"), CAPTION_ADDED])[1]), 2)
+
+    def test_videos_without_upload_rights_are_refused(self):
+        for source in ('{"rights": "personal"}', "{}"):
+            (self.dir / "source.json").write_text(source)
+            with self.subTest(source):
+                self.assertIn("不能上傳", self.run_main([])[0])
+        self.up.login.assert_not_called()
 
     def test_missing_subtitles_stop_before_login(self):
         (self.dir / "zh-TW.srt").unlink()

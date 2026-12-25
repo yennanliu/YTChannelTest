@@ -76,4 +76,4 @@ class RepoSubtitlesTest(unittest.TestCase):
         self.assertTrue(files)
         for f in files:
             with self.subTest(video=f.parent.name):
-                self.assertEqual(srt.check(srt.parse(f.with_name("en.srt")), srt.parse(f))[0], [])
+                self.assertEqual(srt.check(srt.parse(f.with_name("source.srt")), srt.parse(f))[0], [])

@@ -24,16 +24,26 @@ button:disabled { opacity: .45; cursor: default; }
 button.main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 a { color: var(--accent); } .muted { color: var(--muted); font-size: 13px; }
-.app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
-aside { border-right: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 20px; background: var(--panel); }
-main { position: relative; padding: 60px 24px 20px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+header { display: flex; align-items: center; gap: 20px; padding: 10px 20px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+nav { display: flex; gap: 4px; flex: 1; } nav a { padding: 5px 12px; border-radius: 6px; color: var(--muted); text-decoration: none; } nav a[aria-current=page] { background: var(--bg); color: var(--text); font-weight: 600; }
+.app { display: grid; grid-template-columns: 290px minmax(0, 1fr); min-height: calc(100vh - 53px); }
+aside { border-right: 1px solid var(--line); padding: 16px 12px; background: var(--panel); }
+main { padding: 20px 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+#settings { max-width: 860px; margin: 0 auto; }
 form { display: flex; gap: 6px; margin-top: 8px; } form input { flex: 1; min-width: 0; }
 .stack { flex-direction: column; gap: 10px; } .stack label { display: grid; gap: 3px; font-size: 13px; } .stack input, .stack select { width: 100%; } .stack p { margin: 0; }
 .list { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; }
 #found { max-height: 45vh; overflow: auto; }
-.theme { position: absolute; top: 14px; right: 24px; display: flex; }
+dialog { width: min(520px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); padding: 20px; } dialog::backdrop { background: rgb(0 0 0 / .45); }
+.tabs { display: flex; gap: 6px; margin: 14px 0; } [data-watch] { padding: 4px 12px; font-size: 13px; } .tabs [aria-pressed=true] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.pill { display: inline-block; font-size: 12px; margin-top: 3px; color: var(--muted); } .pill::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
+.pill.ready { color: var(--ok); } .pill.active { color: var(--accent); } .pill.warn { color: var(--warn); }
+.card { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 14px 16px; } .card h3 { margin-bottom: 6px; }
+.line { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); } .line button { padding: 3px 10px; font-size: 13px; }
+.path { font: 12px/1.5 ui-monospace, monospace; color: var(--muted); overflow-wrap: anywhere; user-select: all; }
+.theme { display: flex; }
 .theme button { padding: 4px 12px; font-size: 13px; } .theme button:first-child { border-radius: 6px 0 0 6px; } .theme button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
-.theme [aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.theme [aria-pressed=true], [data-watch][aria-pressed=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .item { text-align: left; white-space: normal; border-color: transparent; padding: 8px 10px; width: 100%; }
 .item[aria-current=true] { background: var(--bg); border-color: var(--line); }
 .item b { display: block; font-weight: 600; line-height: 1.35; }
@@ -46,25 +56,54 @@ form { display: flex; gap: 6px; margin-top: 8px; } form input { flex: 1; min-wid
 .cue.now { background: color-mix(in srgb, var(--accent) 12%, transparent); } .cue.bad { box-shadow: inset 3px 0 var(--bad); }
 .cue button { padding: 2px 6px; font-size: 13px; font-variant-numeric: tabular-nums; align-self: start; }
 .cue textarea { width: 100%; resize: vertical; min-height: 58px; padding: 5px 8px; }
-.job { border-top: 1px solid var(--line); padding: 8px 0; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
+.job:first-child { border-top: 0; } .job { border-top: 1px solid var(--line); padding: 8px 0; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; }
 .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 6px; }
 .bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; transition: width .6s; }
 .bar.unknown i { width: 30%; animation: slide 1.6s ease-in-out infinite; } @keyframes slide { from { margin-left: -30%; } to { margin-left: 100%; } }
 @media (prefers-reduced-motion: reduce) { .bar.unknown i { animation: none; width: 100%; opacity: .4; } .bar i { transition: none; } }
 .st-done { color: var(--ok); } .st-failed { color: var(--bad); } .st-running { color: var(--accent); font-weight: 600; }
 pre { grid-column: 1/-1; margin: 0; padding: 10px; background: var(--bg); border-radius: 6px; max-height: 280px; overflow: auto; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+#notices { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: max-content; max-width: min(640px, calc(100vw - 32px)); display: grid; gap: 8px; z-index: 3; } #notices > * { background: var(--panel); box-shadow: 0 4px 18px rgb(0 0 0 / .18); max-height: 40vh; overflow: auto; }
 #outdated { padding: 8px 12px; border-radius: 6px; border: 1px solid; color: var(--warn); }
 #msg { min-height: 0; } #msg:not(:empty) { padding: 8px 12px; border-radius: 6px; border: 1px solid currentColor; white-space: pre-line; }
 #msg.bad { color: var(--bad); } #msg.ok { color: var(--ok); } #msg.warn { color: var(--warn); }
 [hidden] { display: none !important; }
-@media (max-width: 960px) { .app { position: relative; } main { position: static; padding-top: 20px; } .theme { right: 16px; }
-  .app, .work { grid-template-columns: minmax(0, 1fr); } aside { border-right: 0; border-bottom: 1px solid var(--line); } .player { position: static; } }
+@media (max-width: 960px) { header { flex-wrap: wrap; gap: 8px 12px; } .app, .work { grid-template-columns: minmax(0, 1fr); } aside { border-right: 0; border-bottom: 1px solid var(--line); }
+  #videos { max-height: 34vh; overflow: auto; } main { padding: 16px; } .player { position: static; } .line { grid-template-columns: minmax(0, 1fr) auto; } .line > :first-child { grid-column: 1/-1; } }
 </style>
-<div class="app">
-<aside>
+<header>
   <h1>字幕工作台</h1>
-  <section><h3>影片</h3><div class="list" id="videos"></div></section>
-  <section><h3>匯入影片</h3>
+  <nav><a href="#" id="nav-videos">影片</a><a href="#/settings" id="nav-settings">設定</a></nav>
+  <div class="theme" role="group" aria-label="介面顏色"><button data-set="light">淺色</button><button data-set="dark">深色</button></div>
+</header>
+<div class="app" id="page-videos">
+<aside>
+  <button class="main" id="add" style="width:100%">＋ 新增影片</button>
+  <div class="list" id="videos" style="margin-top:12px"></div>
+</aside>
+<main>
+  <div id="none" class="card"><h3>先新增一支影片</h3><p class="muted">貼上 YouTube 網址、選擇電腦裡的影片檔，或搜尋 NASA 影片。之後會自動轉錄、翻譯並燒上繁中字幕。</p></div>
+  <div id="detail" hidden style="display:contents">
+    <div><h2 id="title"></h2><div class="muted" id="sub"></div></div>
+    <div class="steps" id="steps"></div>
+    <div id="now"></div>
+    <div class="work">
+      <div class="player"><div class="row" style="margin-bottom:8px" role="group" aria-label="要播放的影片"><button data-watch="video.mp4">校對用（原片＋字幕）</button><button data-watch="zh-TW.mp4">成品</button></div>
+        <video id="video" controls preload="metadata"></video>
+        <p class="muted" id="note"></p></div>
+      <section><div class="row" style="min-height:38px"><h3 style="flex:1">校對字幕</h3><span class="muted" id="dirty"></span><button id="save" class="main" disabled>儲存字幕</button></div>
+        <div class="cues" id="cues"></div></section>
+    </div>
+    <section class="card"><h3>檔案</h3><div id="files"></div></section>
+  </div>
+  <section class="card"><h3>工作紀錄</h3><div id="jobs"></div></section>
+</main>
+</div>
+<main id="settings" hidden></main>
+<div id="notices"><div id="outdated" hidden>程式已更新。請在終端機按 Ctrl+C，重新執行 <code>uv run scripts/ui.py</code>，再重新整理這一頁。</div><div id="msg" role="status"></div></div>
+<dialog id="new" aria-labelledby="new-title">
+  <div class="row"><h2 id="new-title" style="flex:1">新增影片</h2><button id="close">關閉</button></div>
+  <div class="tabs"><button data-tab="import">YouTube 或影片檔</button><button data-tab="nasa">搜尋 NASA</button></div>
     <form id="import" class="stack">
       <label>YouTube 網址<input name="url" type="url" placeholder="https://www.youtube.com/watch?v=…"></label>
       <label>影片檔<input name="file" type="file" accept=".mp4,.mov,.m4v,.mkv,.webm"></label>
@@ -72,36 +111,17 @@ pre { grid-column: 1/-1; margin: 0; padding: 10px; background: var(--bg); border
       <label>影片語言<select name="lang"><option value="auto">自動偵測</option><option value="en">英文</option><option value="ja">日文</option><option value="ko">韓文</option><option value="es">西班牙文</option><option value="fr">法文</option><option value="de">德文</option></select></label>
       <label>授權依據<select name="rights" required><option value="">請選擇</option><option value="own">自己的影片</option><option value="permission">已取得授權</option><option value="cc-by">創用 CC BY</option><option value="public-domain">公眾領域</option><option value="personal">只供自己觀看（不能上傳）</option></select></label>
       <button class="main">匯入並加上字幕</button>
-    </form></section>
-  <section><h3>新增 NASA 影片</h3>
-    <form id="search"><input name="q" aria-label="搜尋 NASA 影片" placeholder="英文關鍵字，例如 ScienceCasts" required><button>搜尋</button></form>
-    <div class="list" id="found"></div></section>
-</aside>
-<main>
-  <div class="theme" role="group" aria-label="介面顏色"><button data-set="light">淺色</button><button data-set="dark">深色</button></div>
-  <div id="outdated" hidden>程式已更新。請在終端機按 Ctrl+C，重新執行 <code>uv run scripts/ui.py</code>，再重新整理這一頁。</div>
-  <div id="msg" role="status"></div>
-  <p id="none" class="muted">從左邊選一支影片，或搜尋 NASA 影片來新增。</p>
-  <div id="detail" hidden style="display:contents">
-    <div><h2 id="title"></h2><div class="muted" id="sub"></div></div>
-    <div class="steps" id="steps"></div>
-    <div class="work">
-      <div class="player"><video id="video" controls preload="metadata"></video>
-        <p class="muted" id="note"></p></div>
-      <section><div class="row"><h3 style="flex:1">校對字幕</h3><span class="muted" id="dirty"></span><button id="save" class="main" disabled>儲存字幕</button></div>
-        <div class="cues" id="cues"></div></section>
-    </div>
-  </div>
-  <section><h3>工作</h3><div id="jobs"></div></section>
-</main>
-</div>
+    </form>
+  <div id="nasa" hidden><form id="search"><input name="q" aria-label="搜尋 NASA 影片" placeholder="英文關鍵字，例如 ScienceCasts" required><button>搜尋</button></form>
+    <div class="list" id="found"></div></div>
+</dialog>
 <script>
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const STEP = { fetch: "下載", transcribe: "轉錄", translate: "翻譯", check: "檢查", burn: "燒字幕", upload: "上傳" };
 const STATUS = { queued: "排隊中", running: "執行中", done: "完成", failed: "失敗", cancelled: "已取消" };
 const u = encodeURIComponent;
-let state = { videos: [], jobs: [] }, current = null, dirty = false, openLog = null, seen = {}, cues = [], shown = "";
+let state = { videos: [], jobs: [] }, current = null, dirty = false, watch = "video.mp4", openLog = null, seen = {}, cues = [], shown = "";
 
 async function api(path, body) {
   const r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "X-Subtitle-UI": "1" }, body: JSON.stringify(body) });
@@ -109,7 +129,12 @@ async function api(path, body) {
   if (!r.ok) throw new Error(data.error || r.statusText);
   return data;
 }
-function say(text, kind = "bad") { $("msg").textContent = text; $("msg").className = kind; }
+let hide;
+function say(text, kind = "bad") {  // good news goes away by itself, problems stay until clicked
+  const box = $("new").open ? $("new") : $("notices"); if ($("msg").parentNode !== box) box.append($("msg"));
+  $("msg").textContent = text; $("msg").className = kind; clearTimeout(hide); if (kind === "ok") hide = setTimeout(() => say(""), 5000);
+}
+$("msg").onclick = () => { if (!getSelection().toString()) say(""); };
 const guard = f => async (...a) => { try { await f(...a); } catch (e) { say(e.message === "Failed to fetch" ? "連不到程式，請確認 scripts/ui.py 還在執行。" : e.message); } };
 const video = () => state.videos.find(v => v.id === current);
 const busy = id => state.jobs.some(j => j.video === id && ["queued", "running"].includes(j.status));
@@ -130,31 +155,52 @@ function start(step) {
   run(current, [step], true);
 }
 
+function status(v) {
+  const j = state.jobs.find(j => j.video === v.id && ["queued", "running"].includes(j.status));
+  if (j) return ["active", j.status === "queued" ? "排隊中" : `${STEP[j.step] || "準備"}中${j.progress === null ? "" : ` ${Math.round(j.progress * 100)}%`}`];
+  return v.youtube ? ["ready", "已上傳"] : v.stale ? ["warn", "字幕已改，需重新燒字幕"] : v.burn ? ["ready", "完成"] : ["", v.translate ? "待燒字幕" : v.transcribe ? "待翻譯" : v.fetch ? "待轉錄" : "尚未下載"];
+}
 function drawVideos() {
   $("videos").replaceChildren(...state.videos.map(v => {
-    const s = busy(v.id) ? "處理中" : v.youtube ? "已上傳" : v.stale ? "字幕已改，需重燒" : v.burn ? "可以觀看" : v.translate ? "待燒字幕" : v.transcribe ? "待翻譯" : v.fetch ? "待轉錄" : "影片未下載";
-    const b = el("button", { className: "item", onclick: () => select(v.id) }, el("b", { textContent: v.title }), el("span", { className: "muted", textContent: s }));
+    const [kind, text] = status(v);
+    const b = el("button", { className: "item", onclick: () => select(v.id) }, el("b", { textContent: v.title }), el("span", { className: "pill " + kind, textContent: text }));
     b.setAttribute("aria-current", v.id === current); return b;
   }));
-  if (!state.videos.length) $("videos").append(el("p", { className: "muted", textContent: "還沒有影片，先在下面搜尋。" }));
+}
+const size = n => n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`;
+const openIt = guard(async what => { await api("open", what); });
+const FILE = { "video.mp4": "原片", "source.srt": "原文字幕", "zh-TW.srt": "中文字幕", "zh-TW.mp4": "成品影片" };
+const mac = /Mac/.test(navigator.platform), SHOW = mac ? "在 Finder 顯示" : "開啟所在資料夾";
+function line(name, middle, path, ...buttons) {
+  return el("div", { className: "line" }, el("div", { textContent: name }), el("div", {}, ...middle, el("div", { className: "path", textContent: path })), el("div", { className: "row" }, ...buttons));
+}
+function drawFiles(v) {
+  $("files").replaceChildren(
+    line("資料夾", [], v.folder, el("button", { textContent: "開啟", onclick: () => openIt({ video: v.id }) })),
+    ...v.files.map(f => line(FILE[f.name] || "匯入的原始檔", [el("span", { textContent: size(f.size), className: "muted" })], `${v.folder}/${f.name}`,
+      el("button", { textContent: "開啟", onclick: () => openIt({ video: v.id, name: f.name }) }),
+      el("button", { textContent: SHOW, onclick: () => openIt({ video: v.id, name: f.name, reveal: true }) }))));
 }
 
 function drawDetail() {
   const v = video(); $("detail").hidden = !v; $("none").hidden = !!v; if (!v) return;
-  $("title").textContent = v.title;
+  $("title").textContent = v.title; drawFiles(v);
   $("sub").replaceChildren(v.id, ...(v.page ? [" · ", el("a", { href: v.page, target: "_blank", rel: "noreferrer", textContent: "原片" })] : []),
     ...(v.youtube ? [" · ", el("a", { href: `https://studio.youtube.com/video/${u(v.youtube)}/edit`, target: "_blank", rel: "noreferrer", textContent: "YouTube 工作室" })] : []));
   const off = busy(v.id), need = { fetch: true, transcribe: v.fetch, translate: v.transcribe, burn: v.fetch && v.translate, upload: v.fetch && v.translate && v.upload_title && v.may_upload };
   const todo = ["fetch", "transcribe", "translate"].filter(s => !v[s]);
   if (todo.length || !v.burn || v.stale) todo.push("check", "burn");
   $("steps").replaceChildren(
-    el("button", { className: "main", textContent: todo.length ? "執行剩下的步驟" : "步驟都完成了", disabled: off || !todo.length, onclick: () => dirty ? say("請先儲存字幕。") : run(v.id, todo, true) }),
+    el("button", { className: "main", textContent: off ? "處理中…" : todo.length ? `開始：${todo.filter(s => s !== "check").map(s => STEP[s]).join(" → ")}` : "開啟成品影片", disabled: off,
+      onclick: () => !todo.length ? openIt({ video: v.id, name: "zh-TW.mp4" }) : dirty ? say("請先儲存字幕。") : run(v.id, todo, true) }),
     ...["fetch", "transcribe", "translate", "burn", "upload"].map(s => el("button", {
       textContent: STEP[s], disabled: off || !need[s], onclick: () => start(s),
-      title: s === "upload" && !v.may_upload ? "沒有可以重新上傳的授權依據" : "",
+      title: s === "upload" ? (v.may_upload ? "以私人影片上傳到 YouTube" : "沒有可以重新上傳的授權依據") : v[s] ? `重新${STEP[s]}` : `只執行${STEP[s]}`,
       className: s === "upload" ? (v.youtube ? "done" : "") : s === "burn" && v.stale ? "stale" : v[s] ? "done" : "" })));
   $("save").disabled = !dirty || off; $("dirty").textContent = dirty ? "有未儲存的修改" : "";
-  $("note").textContent = v.fetch ? "播放的是原片加上目前的字幕，儲存後立刻更新，不必重燒。" : "影片還沒準備好，請先按「下載」。";
+  if (watch === "zh-TW.mp4" && !v.burn) watch = "video.mp4";
+  for (const b of document.querySelectorAll("[data-watch]")) { b.setAttribute("aria-pressed", b.dataset.watch === watch); b.disabled = !v[b.dataset.watch === "video.mp4" ? "fetch" : "burn"]; }
+  $("note").textContent = watch === "zh-TW.mp4" ? (v.stale ? "字幕在燒錄後改過，請重新燒字幕。" : "這是已經燒上字幕的影片。") : v.fetch ? "播放的是原片加上目前的字幕，儲存後立刻更新，不必重燒。" : "影片還沒準備好，請先按「下載」。";
 }
 
 const clock = s => s < 60 ? `${Math.max(1, Math.round(s))} 秒` : `${Math.floor(s / 60)} 分 ${Math.round(s % 60)} 秒`;
@@ -168,16 +214,18 @@ function progressBar(j) {
   return [el("div", { className: "muted", textContent: `第 ${j.steps.indexOf(j.step) + 1}/${j.steps.length} 步：${STEP[j.step]}${known ? ` ${pct}%` : "中…"}${left}` }), bar];
 }
 function drawJobs() {
+  const live = state.jobs.find(j => j.video === current && j.status === "running"), title = id => state.videos.find(v => v.id === id)?.title || id;
+  $("now").replaceChildren(...(live ? progressBar(live) : []));
   $("jobs").replaceChildren(...state.jobs.map(j => {
     const t = j.started ? Math.round((j.ended || Date.now() / 1000) - j.started) : 0;
     const row = el("div", { className: "job" }, el("span", { className: "st-" + j.status, textContent: STATUS[j.status] }),
-      el("div", {}, j.video, el("div", { className: "muted", textContent: j.steps.map(s => STEP[s]).join(" → ")  + (t ? `，已用 ${clock(t)}` : "") }), ...progressBar(j)),
+      el("div", {}, title(j.video), el("div", { className: "muted", textContent: j.steps.map(s => STEP[s]).join(" → ")  + (t ? `，已用 ${clock(t)}` : "") }), ...(j.video === current ? [] : progressBar(j))),
       el("div", { className: "row" }, ...(["queued", "running"].includes(j.status) ? [el("button", { textContent: "取消", onclick: guard(async () => { await api(`jobs/${j.n}/cancel`, {}); await refresh(); }) })] : []),
         el("button", { textContent: openLog === j.n ? "收起紀錄" : "看紀錄", onclick: () => { openLog = openLog === j.n ? null : j.n; shown = ""; drawJobs(); drawLog(); } })));
     if (openLog === j.n) row.append(el("pre", { id: "log", textContent: shown }));
     return row;
   }));
-  if (!state.jobs.length) $("jobs").append(el("p", { className: "muted", textContent: "目前沒有工作。" }));
+  if (!state.jobs.length) $("jobs").append(el("p", { className: "muted", textContent: "開啟這個程式後執行的工作會列在這裡。" }));
 }
 async function drawLog() {
   if (!openLog) return; const n = openLog, { log } = await api("jobs/" + n), pre = $("log"); if (!pre || n !== openLog) return;
@@ -201,14 +249,18 @@ async function loadCues() {
   dirty = false; mark(data.errors); if (data.errors.length) say("字幕需要修正：\n" + data.errors.join("\n")); drawDetail();
 }
 function loadTrack() {
+  if (watch !== "video.mp4") return $("video").replaceChildren();  // already in the picture
   $("video").replaceChildren(el("track", { kind: "subtitles", srclang: "zh-TW", label: "繁體中文", src: `/vtt/${u(current)}?${Date.now()}`, default: true }));
   for (const t of $("video").textTracks) t.mode = "showing";
 }
-function loadVideo() { const v = video(); if (v?.fetch) { $("video").src = `/media/${u(v.id)}/video.mp4`; loadTrack(); } else { $("video").removeAttribute("src"); $("video").load(); } }
+function loadVideo() { const v = video(); if (v?.fetch) { $("video").src = `/media/${u(v.id)}/${watch}?${Date.now()}`; loadTrack(); } else { $("video").removeAttribute("src"); $("video").load(); } }
 const select = guard(async id => {
   if (id === current || !leave()) return;
-  current = id; dirty = false; say(""); location.hash = u(id); drawVideos(); drawDetail(); loadVideo(); await loadCues();
+  current = id; dirty = false; watch = "video.mp4"; say(""); history.replaceState(null, "", "#" + u(id)); drawVideos(); drawDetail(); drawJobs(); loadVideo(); await loadCues();
 });
+for (const b of document.querySelectorAll("[data-watch]")) b.onclick = () => {
+  const at = $("video").currentTime; watch = b.dataset.watch; drawDetail(); loadVideo(); $("video").currentTime = at;
+};
 $("video").ontimeupdate = () => { const t = $("video").currentTime;
   for (const c of cues) { const on = t >= c.start && t < c.end; if (on && !c.row.classList.contains("now") && !$("cues").contains(document.activeElement)) $("cues").scrollTop = c.row.offsetTop - $("cues").offsetTop - 80; c.row.classList.toggle("now", on); } };
 $("save").onclick = guard(async () => {
@@ -225,15 +277,15 @@ $("import").onsubmit = guard(async e => {
   try {
     const r = await fetch("/api/import?" + q, { method: "POST", headers: { "X-Subtitle-UI": "1" }, body: file || "" }), d = await r.json();
     if (!r.ok) throw new Error(d.error);
-    f.reset(); await run(d.id, ["fetch", "transcribe", "translate", "check", "burn"]); await select(d.id);
+    f.reset(); $("new").close(); await run(d.id, ["fetch", "transcribe", "translate", "check", "burn"]); await select(d.id);
   } finally { b.disabled = false; b.textContent = "匯入並加上字幕"; }
 });
 $("search").onsubmit = guard(async e => {
   e.preventDefault(); $("found").replaceChildren(el("p", { className: "muted", textContent: "搜尋中…" }));
   let list; try { list = await api("search?q=" + u(e.target.q.value)); } catch (x) { $("found").replaceChildren(); throw x; }
   $("found").replaceChildren(...list.map(x => el("button", { className: "item", title: x.description, onclick: () => {
-    if (state.videos.some(v => v.id === x.id)) return select(x.id);
-    if (confirm(`新增「${x.title}」並執行下載、轉錄、翻譯、檢查和燒字幕？`)) run(x.id, ["fetch", "transcribe", "translate", "check", "burn"]);
+    if (state.videos.some(v => v.id === x.id)) { $("new").close(); return select(x.id); }
+    if (confirm(`新增「${x.title}」並執行下載、轉錄、翻譯、檢查和燒字幕？`)) { $("new").close(); run(x.id, ["fetch", "transcribe", "translate", "check", "burn"]); }
   } }, el("b", { textContent: x.title }), el("span", { className: "muted", textContent: `${x.date} · ${x.id}` }))));
   if (!list.length) $("found").append(el("p", { className: "muted", textContent: "找不到影片，換個英文關鍵字試試。" }));
 });
@@ -247,13 +299,42 @@ async function refresh() {
   for (const j of state.jobs) {  // reload the open video when its job ends
     const was = seen[j.n]; seen[j.n] = j.status;
     if (was && was !== j.status && !["queued", "running"].includes(j.status) && j.video === current) {
-      if (video()?.fetch) j.steps.includes("fetch") ? loadVideo() : loadTrack();
+      if (video()?.fetch) j.steps.includes("fetch") || watch === "zh-TW.mp4" ? loadVideo() : loadTrack();
       if (!dirty) await loadCues();
       if (j.status === "failed") { say(`「${STEP[j.step]}」失敗，請看下方紀錄。`); openLog = j.n; drawJobs(); }
     }
   }
   await drawLog();
 }
+function tab(name) { $("import").hidden = name !== "import"; $("nasa").hidden = name !== "nasa"; for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-pressed", b.dataset.tab === name); }
+for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => tab(b.dataset.tab);
+$("add").onclick = () => { say(""); tab("import"); $("new").showModal(); };
+$("close").onclick = () => $("new").close(); $("new").onclose = () => say("");
+
+const PLACE = { project: "專案資料夾", videos: "影片和字幕", rules: "翻譯規則", whisper: "Whisper 模型", google: "Google 授權" };
+const showSettings = guard(async () => {
+  const page = $("settings"); page.replaceChildren(el("h2", { textContent: "設定" }), el("p", { className: "muted", textContent: "讀取中…" }));
+  const s = await api("settings"), card = (title, ...kids) => el("section", { className: "card" }, el("h3", { textContent: title }), ...kids);
+  const info = (name, value, note = "", ...buttons) => el("div", { className: "line" }, el("div", { textContent: name }), el("div", {}, value, el("div", { className: "muted", textContent: note })), el("div", { className: "row" }, ...buttons));
+  page.replaceChildren(el("h2", { textContent: "設定" }),
+    card("模型",
+      info("轉錄", `Whisper ${s.whisper.model}`, `${s.whisper.source}，在這台電腦的 ${s.whisper.device} 上執行，影片不會外傳。${s.whisper.size ? `模型占 ${size(s.whisper.size)}。` : "第一次轉錄時下載。"}`),
+      info("翻譯", `Claude（${s.claude.model}）`, `透過 Claude Code 執行，使用你的 Claude 帳號。字幕文字、影片標題和翻譯規則會送到 Anthropic，影片本身不會。長片最多同時翻譯 ${s.claude.parallel} 段。`)),
+    card("路徑", ...s.places.map(p => line(PLACE[p.key], p.exists ? [] : [el("span", { className: "muted", textContent: "還沒建立" })], p.path, el("button", { textContent: "開啟", disabled: !p.exists, onclick: () => openIt({ place: p.key }) })))),
+    card("資源",
+      info("電腦", s.computer.chip || "未知", `${s.computer.cores} 核心，記憶體 ${Math.round(s.computer.memory / 2 ** 30)} GB`),
+      info("磁碟", `影片占 ${size(s.disk.videos)}`, `還可以用 ${size(s.disk.free)}`),
+      info("YouTube 上傳", s.google_ready ? "已授權" : "尚未授權", s.google_ready ? "" : "設定方法見 docs/youtube-upload.md")),
+    card("工具", info("Python", s.computer.python, "執行這個程式"), ...s.tools.map(t => info(t.name, t.version || el("span", { className: "st-failed", textContent: "找不到" }), t.use))));
+});
+function route() {
+  const on = location.hash === "#/settings"; $("settings").hidden = !on; $("page-videos").hidden = on;
+  $("nav-settings").toggleAttribute("aria-current", on); $("nav-videos").toggleAttribute("aria-current", !on);
+  if (on) { $("nav-settings").setAttribute("aria-current", "page"); $("video").pause(); showSettings(); } else $("nav-videos").setAttribute("aria-current", "page");
+}
+$("nav-videos").onclick = e => { e.preventDefault(); location.hash = current ? u(current) : ""; };
+addEventListener("hashchange", () => { route(); const id = decodeURIComponent(location.hash.slice(1)); if (state.videos.some(v => v.id === id)) select(id); });
+route();
 let offline = false;
 async function tick() { try { await refresh(); if (offline) { offline = false; say(""); } } catch (e) { offline = true; say("連不到程式，請確認 scripts/ui.py 還在執行。"); } setTimeout(tick, 1500); }
 addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
@@ -269,6 +350,7 @@ for (const b of document.querySelectorAll("[data-set]")) b.onclick = () => {
 };
 darkMode.onchange = drawTheme; drawTheme();
 drawJobs();
-tick().then(() => { const id = decodeURIComponent(location.hash.slice(1)), v = state.videos.find(x => x.id === id) || state.videos[0]; if (v) select(v.id); });
+tick().then(() => { const id = decodeURIComponent(location.hash.slice(1)), v = state.videos.find(x => x.id === id) || state.videos[0];
+  if (v && location.hash !== "#/settings") select(v.id); else if (v) { const h = location.hash; select(v.id).then(() => history.replaceState(null, "", h)); } });
 </script>
 </html>

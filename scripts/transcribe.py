@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 APPLE_GPU = sys.platform == "darwin" and platform.machine() == "arm64"
 MLX_MODELS = {"turbo": "mlx-community/whisper-large-v3-turbo", "small": "mlx-community/whisper-small-mlx",
               "tiny.en": "mlx-community/whisper-tiny.en-mlx"}
+DEFAULT_MODEL = "turbo"
 OPTIONS = {
     "verbose": True,
     "word_timestamps": True,  # tighter cue times
@@ -74,7 +75,7 @@ def to_srt(segments):
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("id")
-    p.add_argument("--model", choices=MLX_MODELS, default="turbo")
+    p.add_argument("--model", choices=MLX_MODELS, default=DEFAULT_MODEL)
     a = p.parse_args()
     d = ROOT / "videos" / a.id
     video, info = d / "video.mp4", d / "source.json"

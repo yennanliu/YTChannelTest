@@ -7,18 +7,42 @@ Uses the ffmpeg bundled with imageio-ffmpeg because many system builds
 (including Homebrew's default) cannot render subtitles.
 """
 import argparse
+import json
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from check_srt import parse, width  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_FONT = "Heiti TC" if sys.platform == "darwin" else "Noto Sans CJK TC"
 
 
-def command(ffmpeg, font, out):
+def display_size(video):
+    r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                        "stream=width,height:stream_side_data=rotation", "-of", "json", str(video)],
+                       capture_output=True, text=True)
+    try:
+        s = json.loads(r.stdout)["streams"][0]
+        w, h = s["width"], s["height"]
+    except (ValueError, KeyError, IndexError):
+        sys.exit(f"cannot read the size of {video}: {r.stderr.strip()}")
+    turned = any(int(x.get("rotation", 0)) % 180 for x in s.get("side_data_list", []))
+    return (h, w) if turned else (w, h)
+
+
+def font_size(w, h, cues):
+    """17 for landscape; smaller if the longest line would not fit, as in Shorts."""
     # Sizes are relative to libass's 288-line canvas, so they suit any resolution.
-    style = f"FontName={font},FontSize=17,Outline=1.5,Shadow=0,MarginV=16"
+    # A full-width character is as wide as the font size.
+    longest = max((width(line) for _, _, lines in cues for line in lines), default=1)
+    return min(17, round(0.92 * 288 * w / h / max(longest, 1), 1))
+
+
+def command(ffmpeg, font, size, out):
+    style = f"FontName={font},FontSize={size},Outline=1.5,Shadow=0,MarginV=16"
     # Relative file names (run inside the video folder) avoid filter escaping.
     return [ffmpeg, "-v", "error", "-y", "-i", "video.mp4",
             "-vf", f"subtitles=zh-TW.srt:force_style='{style}'",
@@ -40,12 +64,14 @@ def main():
 
     import imageio_ffmpeg
 
+    size = font_size(*display_size(d / "video.mp4"), parse(d / "zh-TW.srt"))
+
     out = d / "zh-TW.mp4"
     # A unique name, so two runs on the same video cannot corrupt each other.
     with tempfile.NamedTemporaryFile(dir=d, prefix="zh-TW.part.", suffix=".mp4", delete=False) as f:
         tmp = Path(f.name)
     try:
-        if subprocess.run(command(imageio_ffmpeg.get_ffmpeg_exe(), a.font, tmp.name), cwd=d).returncode:
+        if subprocess.run(command(imageio_ffmpeg.get_ffmpeg_exe(), a.font, size, tmp.name), cwd=d).returncode:
             sys.exit("ffmpeg failed")
         tmp.chmod(0o644)
         tmp.replace(out)

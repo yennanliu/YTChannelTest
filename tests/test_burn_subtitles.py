@@ -19,7 +19,8 @@ class BurnTest(unittest.TestCase):
         self.dir = self.burn.ROOT / "videos/x"
         self.dir.mkdir(parents=True)
         (self.dir / "video.mp4").touch()
-        (self.dir / "zh-TW.srt").touch()
+        (self.dir / "zh-TW.srt").write_text("1\n00:00:01,000 --> 00:00:02,000\n字幕\n")
+        self.burn.display_size = lambda video: (1280, 720)
         self.out = self.dir / "zh-TW.mp4"
 
     def run_main(self, *args, code=0):
@@ -38,6 +39,18 @@ class BurnTest(unittest.TestCase):
         self.run_main("--font", "My Font")
         self.assertEqual(self.out.read_text(), "new")
         self.assertIn("subtitles=zh-TW.srt:force_style='FontName=My Font,", " ".join(self.cmd))
+
+    def test_longest_line_always_fits(self):
+        cues = [("1", "", ["字" * 18, "短"])]
+        self.assertEqual(self.burn.font_size(1920, 1080, cues), 17)
+        for w, h in ((480, 854), (1080, 1920), (1080, 1080)):
+            with self.subTest(size=(w, h)):
+                self.assertLess(18 * self.burn.font_size(w, h, cues), 288 * w / h)
+
+    def test_rotated_phone_video_counts_as_vertical(self):
+        probe = '{"streams": [{"width": 1920, "height": 1080, "side_data_list": [{"rotation": -90}]}]}'
+        with mock.patch("subprocess.run", return_value=types.SimpleNamespace(stdout=probe, stderr="")):
+            self.assertEqual(load("burn_subtitles").display_size("x"), (1080, 1920))
 
     def test_failure_keeps_old_output_and_cleans_up(self):
         self.out.write_text("old")

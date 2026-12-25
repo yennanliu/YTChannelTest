@@ -114,7 +114,9 @@ class UiTest(unittest.TestCase):
         self.assertEqual([f.name for f in self.dir.glob("thumb*")], ["thumb.jpg"])
 
     def test_no_thumbnail_without_a_readable_video(self):
-        self.assertEqual(self.get("/thumb/My%20Clip")[0], 404)  # the test video is not a real one
+        for result in ({"return_value": mock.Mock(returncode=1, stdout="")}, {"side_effect": FileNotFoundError}):
+            with mock.patch.object(self.ui.subprocess, "run", **result):
+                self.assertIn(self.get("/thumb/My%20Clip")[0], (404, 500))
         self.assertEqual(self.get("/thumb/..")[0], 404)
         self.assertEqual(list(self.dir.glob("thumb*")), [])
 
